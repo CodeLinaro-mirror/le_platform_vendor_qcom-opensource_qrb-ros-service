@@ -1,0 +1,251 @@
+/*
+ * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ */
+#include "qrb_ros_vision_service/action_handler.hpp"
+
+#include "cv_bridge/cv_bridge.h"
+
+using namespace qrb::vision_manager;
+
+namespace qrb_ros::vision_service
+{
+ActionHandler::ActionHandler(std::shared_ptr<rclcpp::Node> node_handler,
+                             std::shared_ptr<RequestManager> require_manager)
+  : node_handler_(node_handler), request_manager_(require_manager)
+{
+  using namespace std::placeholders;
+  qr_case_server_ = rclcpp_action::create_server<QRCodeCase>(
+      node_handler_->get_node_base_interface(), node_handler_->get_node_clock_interface(),
+      node_handler_->get_node_logging_interface(), node_handler_->get_node_waitables_interface(),
+      "qr_case", std::bind(&ActionHandler::handle_goal, this, _1, _2),
+      std::bind(&ActionHandler::handle_cancel, this, _1),
+      std::bind(&ActionHandler::handle_accepted, this, _1));
+  request_manager_->register_qrcode_feedback_callback(
+      std::bind(&ActionHandler::qr_code_feedback, this, _1, _2));
+  request_manager_->register_qrcode_result_callback(
+      std::bind(&ActionHandler::qr_code_result, this, _1, _2, _3, _4));
+  request_manager_->register_create_image_sub_callback(
+      std::bind(&ActionHandler::create_image_sub, this, _1, _2, _3));
+  send_result_.store(false);
+}
+
+bool ActionHandler::can_remove_goal_handle(
+    std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list,
+    const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+{
+  auto it = std::find(goal_handle_list.begin(), goal_handle_list.end(), goal_handle);
+  return it != goal_handle_list.end();
+}
+
+bool ActionHandler::is_camera_working(const uint8_t camera_id)
+{
+  std::string name = "camera-" + std::to_string(camera_id);
+  return goal_handle_map_.find(name) != goal_handle_map_.end();
+}
+
+rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::GoalUUID& uuid,
+                                                       std::shared_ptr<const QRCodeCase::Goal> goal)
+{
+  if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE) {
+    // qr stream case
+    return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
+  }
+  if (goal->action_id == QRCodeCase::Goal::START_FILE_CASE && file_goal_handle_ == nullptr) {
+    // detect file
+    return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
+  }
+
+  if ((goal->action_id == QRCodeCase::Goal::STOP_STREAM_CASE &&
+       is_camera_working(goal->camera_id)) ||
+      goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE) {
+    // stop the stream case
+    send_result_.store(true);
+    return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
+  }
+
+  RCLCPP_INFO(node_handler_->get_logger(),
+              "There has other camera stream or file detect, so request goal failed");
+  return rclcpp_action::GoalResponse::REJECT;
+}
+
+rclcpp_action::CancelResponse
+ActionHandler::handle_cancel(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+{
+  const auto goal = goal_handle->get_goal();
+  if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE &&
+      is_camera_working(goal->camera_id)) {
+    RCLCPP_INFO(node_handler_->get_logger(), "receive cancel stream goal");
+    std::string name = "camera-" + std::to_string(goal->camera_id);
+    auto it = goal_handle_map_.find(name);
+    if (can_remove_goal_handle(it->second, goal_handle)) {
+      // can search the handle in list
+      if (it->second.size() == 1) {
+        // stop the whole case
+        request_manager_->execute_qr_case(QRCodeCase::Goal::STOP_STREAM_CASE, goal->camera_id);
+      }
+      return rclcpp_action::CancelResponse::ACCEPT;
+    }
+  }
+  if (goal->action_id == QRCodeCase::Goal::START_FILE_CASE && goal_handle == file_goal_handle_) {
+    RCLCPP_INFO(node_handler_->get_logger(), "receive cancel file goal");
+    request_manager_->execute_qr_case(QRCodeCase::Goal::STOP_FILE_CASE, 0);
+    return rclcpp_action::CancelResponse::ACCEPT;
+  }
+  RCLCPP_INFO(node_handler_->get_logger(), "receive cancel goal but dont executed");
+  return rclcpp_action::CancelResponse::REJECT;
+}
+
+void ActionHandler::handle_accepted(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+{
+  using namespace std::placeholders;
+  RCLCPP_INFO(node_handler_->get_logger(), "Executing action goal");
+  const auto goal = goal_handle->get_goal();
+  if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE) {
+    std::string name = "camera-" + std::to_string(goal->camera_id);
+    if (!is_camera_working(goal->camera_id)) {
+      // camera is not work now
+      std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list;
+      goal_handle_list.push_back(goal_handle);
+      goal_handle_map_.insert(std::make_pair(name, goal_handle_list));
+      std::thread{ std::bind(&ActionHandler::execute_stream_detect, this, _1), goal_handle }
+          .detach();
+      return;
+    }
+    auto it = goal_handle_map_.find(name);
+    it->second.push_back(goal_handle);
+  } else if (goal->action_id == QRCodeCase::Goal::START_FILE_CASE) {
+    file_goal_handle_ = goal_handle;
+    std::thread{ std::bind(&ActionHandler::execute_file_detect, this, _1), goal_handle }.detach();
+  } else if (goal->action_id == QRCodeCase::Goal::STOP_STREAM_CASE ||
+             goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE) {
+    execute_stop_detect(goal_handle);
+  }
+}
+
+void ActionHandler::execute_stream_detect(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+{
+  const auto goal = goal_handle->get_goal();
+  request_manager_->execute_qr_case(goal->action_id, goal->camera_id);
+}
+
+void ActionHandler::execute_file_detect(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+{
+  const auto goal = goal_handle->get_goal();
+  request_manager_->execute_qr_case(goal->action_id, 0);
+}
+
+void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+{
+  const auto goal = goal_handle->get_goal();
+  bool ret = request_manager_->execute_qr_case(goal->action_id, goal->camera_id);
+  auto result = std::make_shared<QRCodeCase::Result>();
+  result->success = ret;
+  if (!ret) {
+    result->error_info = "this case is not executed or stop failed";
+  }
+  goal_handle->succeed(result);
+}
+
+void ActionHandler::qr_code_feedback(const std::string& content, const std::string& source)
+{
+  auto feedback = std::make_shared<QRCodeCase::Feedback>();
+  feedback->content = content;
+  // file feedback
+  if (file_goal_handle_ != nullptr && source == "file") {
+    if (file_goal_handle_->is_canceling()) {
+      auto result = std::make_shared<QRCodeCase::Result>();
+      result->error_info = "user cancel the goal";
+      result->content = content;
+      result->success = false;
+      file_goal_handle_->canceled(result);
+      file_goal_handle_ = nullptr;
+      return;
+    }
+    file_goal_handle_->publish_feedback(feedback);
+    return;
+  }
+
+  // stream feedback
+  auto handle_it = goal_handle_map_.find(source);
+  if (handle_it == goal_handle_map_.end()) {
+    return;
+  }
+  for (auto it = handle_it->second.begin(); it != handle_it->second.end();) {
+    auto handler = (*it);
+    if (handler->is_canceling()) {
+      auto result = std::make_shared<QRCodeCase::Result>();
+      result->error_info = "user cancel the goal";
+      result->content = content;
+      result->success = false;
+      handler->canceled(result);
+      mtx_.lock();
+      if (handle_it->second.size() == 1) {
+        goal_handle_map_.erase(handle_it);
+        auto sub_it = image_sub_map_.find(source);
+        image_sub_map_.erase(sub_it);
+        break;
+      }
+      handle_it->second.erase(it);
+      mtx_.unlock();
+      RCLCPP_INFO(node_handler_->get_logger(), "QR detect goal canceled");
+      continue;
+    }
+    handler->publish_feedback(feedback);
+    it++;
+  }
+}
+
+void ActionHandler::qr_code_result(const std::string& content, const std::string& err_info,
+                                   bool success, const std::string& source)
+{
+  mtx_.lock();
+  RCLCPP_INFO(node_handler_->get_logger(), "send qr code result: %s", source.c_str());
+  auto result = std::make_shared<QRCodeCase::Result>();
+  result->error_info = err_info;
+  result->content = content;
+  result->success = success;
+  // file feedback
+  if (file_goal_handle_ != nullptr && source == "file") {
+    file_goal_handle_->succeed(result);
+    file_goal_handle_ = nullptr;
+    return;
+  }
+
+  if (send_result_.load()) {
+    return;
+  }
+  // stream feedback
+  auto handle_it = goal_handle_map_.find(source);
+
+  // can not find this handler
+  if (handle_it == goal_handle_map_.end()) {
+    return;
+  }
+  for (auto handler : handle_it->second) {
+    handler->succeed(result);
+  }
+  goal_handle_map_.erase(handle_it);
+  send_result_.store(false);
+  auto sub_it = image_sub_map_.find(source);
+  image_sub_map_.erase(sub_it);
+  mtx_.unlock();
+}
+
+void ActionHandler::create_image_sub(const std::string& source, const std::string& name,
+                                     ImageCallback cb)
+{
+  RCLCPP_INFO(node_handler_->get_logger(), "receive image sub: %s", name.c_str());
+  auto topic_callback = [this, cb](sensor_msgs::msg::Image::ConstSharedPtr msg) -> void {
+    RCLCPP_INFO(this->node_handler_->get_logger(), "receive image callback");
+    auto mat = cv_bridge::toCvShare(msg, msg->encoding)->image;
+    cb(mat);
+  };
+  auto image_sub =
+      node_handler_->create_subscription<sensor_msgs::msg::Image>(name, 10, topic_callback);
+  mtx_.lock();
+  image_sub_map_.insert(std::make_pair(source, image_sub));
+  mtx_.unlock();
+}
+
+}  // namespace qrb_ros::vision_service
