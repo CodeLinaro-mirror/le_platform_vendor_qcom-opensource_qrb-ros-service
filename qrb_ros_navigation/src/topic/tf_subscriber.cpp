@@ -18,10 +18,12 @@ using namespace std::chrono_literals;
 TFSubscriber::TFSubscriber(
   std::shared_ptr<NavigationService>& service,
   std::shared_ptr<FollowPathActionServer>& follow_path,
+  std::shared_ptr<QTIFollowPathActionServer>& qti_follow_path,
   std::shared_ptr<NavigationActionServer>& navigation)
   : Node(node_name),
     navigation_service_(service),
     follow_path_server_(follow_path),
+    qti_follow_path_server_(qti_follow_path),
     navigation_server_(navigation)
 {
   RCLCPP_INFO(logger_, "Creating");
@@ -140,6 +142,7 @@ void TFSubscriber::update_amr_pose(PoseStamped& pose)
 
   navigation_service_->update_current_pose(pose);
   follow_path_server_->update_current_pose(pose);
+  qti_follow_path_server_->update_current_pose(pose);
   navigation_server_->update_current_pose(pose);
 }
 

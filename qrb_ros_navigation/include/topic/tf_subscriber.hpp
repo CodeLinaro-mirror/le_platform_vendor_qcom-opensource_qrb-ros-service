@@ -16,6 +16,7 @@
 #include "tf2_ros/transform_listener.h"
 #include "tf2/LinearMath/Quaternion.h"
 
+#include "action/qti_follow_path_action_server.hpp"
 #include "action/follow_path_action_server.hpp"
 #include "action/navigation_action_server.hpp"
 #include "navigation_service/navigation_service.hpp"
@@ -35,6 +36,7 @@ class TFSubscriber : public rclcpp::Node
 public:
   TFSubscriber(std::shared_ptr<NavigationService>& service,
                std::shared_ptr<FollowPathActionServer>& follow_path,
+               std::shared_ptr<QTIFollowPathActionServer>& qti_follow_path,
                std::shared_ptr<NavigationActionServer>& navigation);
 
   ~TFSubscriber();
@@ -56,6 +58,7 @@ private:
 
   std::shared_ptr<NavigationService> navigation_service_;
   std::shared_ptr<FollowPathActionServer> follow_path_server_;
+  std::shared_ptr<QTIFollowPathActionServer> qti_follow_path_server_;
   std::shared_ptr<NavigationActionServer> navigation_server_;
   rclcpp::Subscription<PoseStamped>::SharedPtr pose_sub_;
   std::shared_ptr<tf2_ros::Buffer> tf_buffer_;

@@ -20,6 +20,20 @@ typedef struct
 
 enum class APIID
 {
+  InitAMR = 1,
+  ReleaseAMR = 2,
+  GetMap = 3,
+  GetAMRPose = 4,
+  GetAMRStatus = 5,
+  SendCmd = 6,
+  SendSubCmd = 7,
+  RegisterAMRMotionPathCB = 8,
+  RegisterCommandStatusCB = 9,
+  RegisterAMRStatusCB = 10,
+  EnableDeveloperMode = 11,
+  ME_Completed = 12,
+  GetP2pPath = 13,
+  GetFollowPath = 14,
   AddWaypoint = 15,
   RemoveWaypoint = 16,
   GetWaypointIDList = 17,
@@ -28,6 +42,7 @@ enum class APIID
   RemoveVirtualPath = 20,
   GetVirtualPath = 21,
   AddTargetWaypoint = 22,
+  SetBypassing = 23,
 };
 
 enum class Navigation_Type

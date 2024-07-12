@@ -17,7 +17,7 @@
 #include "qrb_ros_amr_msgs/msg/exception.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "nav_2d_msgs/msg/twist2_d.hpp"
-
+#include "qrb_ros_navigation_msgs/action/follow_path.hpp"
 
 using Path = nav_msgs::msg::Path;
 using PoseStamped = geometry_msgs::msg::PoseStamped;
@@ -76,6 +76,7 @@ public:
    */
   ~NavigationService();
 
+  //VirtualPathServiceServer
   uint32_t add_waypoint(point_2d& point);
   bool remove_waypoint(uint32_t id);
   bool get_waypoint_id_list(std::vector<uint32_t>& list);
@@ -84,6 +85,7 @@ public:
   bool remove_virtual_path(uint32_t id, std::vector<uint32_t>& ids);
   bool get_virtual_path(uint32_t id, std::vector<uint32_t>& ids);
   uint32_t add_target_waypoint(point_2d& point);
+  void set_bypassing_obstacle(bool val);
 
 
   //FollowPathActionServer
@@ -114,11 +116,12 @@ public:
   void register_get_robot_velocity_callback(get_robot_velocity_func_t cb);
 
   //NavigationPathServiceServer
-  bool compute_follow_path(uint32_t goal, nav_msgs::msg::Path& path);
-  bool compute_follow_path(uint32_t goal,
-       std::vector<uint32_t>& passing_ids, nav_msgs::msg::Path& path);
+  bool compute_follow_path(bool use_start, uint32_t start, uint32_t goal,
+      std::vector<uint32_t>& list, std::vector<point_2d>& point_list);
+  bool compute_follow_path(bool use_start, uint32_t start, uint32_t goal,
+      std::vector<uint32_t>& passing_ids, std::vector<uint32_t>& list, std::vector<point_2d>& point_list);
   bool compute_p2p_path(bool use_start, geometry_msgs::msg::PoseStamped& start,
-       geometry_msgs::msg::PoseStamped& goal, nav_msgs::msg::Path& path);
+      geometry_msgs::msg::PoseStamped& goal, nav_msgs::msg::Path& path);
 };
 }  // namespace navigation_manager
 }  // namsapce qrb

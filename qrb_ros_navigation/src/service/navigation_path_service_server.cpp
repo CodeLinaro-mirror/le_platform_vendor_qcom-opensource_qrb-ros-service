@@ -53,6 +53,14 @@ void NavigationPathServiceServer::receive_follow_path_request(
 {
   vector<uint32_t> passing_ids;
   uint8_t nav_type;
+  nav_msgs::msg::Path path;
+  vector<uint32_t> list;
+  vector<point_2d> point_list;
+  bool res = false;
+
+  uint32_t goal = request->goal;
+  uint32_t start = request->start;
+  bool use_start = request->use_start;
   uint32_t len = request->passing_waypoint_ids.size();
   if (len != 0) {
     for(uint32_t i = 0; i < len; i++) {
@@ -62,33 +70,51 @@ void NavigationPathServiceServer::receive_follow_path_request(
   } else {
     nav_type = (uint8_t)Navigation_Type::FOLLOW_PATH;
   }
-  RCLCPP_INFO(logger_, "nav_type: %s", StringUtil::nav_type_to_string(nav_type).c_str());
+  RCLCPP_INFO(logger_, "nav_type: %s, start=%d,goal=%d,use_start=%d,len=%d",
+   StringUtil::nav_type_to_string(nav_type).c_str(),start,goal,use_start,len);
 
   switch ((Navigation_Type)nav_type) {
     case Navigation_Type::FOLLOW_PATH:
     {
-      nav_msgs::msg::Path path;
-      uint32_t goal = request->goal;
-      bool res = navigation_service_->compute_follow_path(goal, path);
+      res = navigation_service_->compute_follow_path(use_start, start, goal, list, point_list);
       RCLCPP_INFO(logger_, "get follow path %s", res ? "success" : "failed");
-      response->result = uint8_t(res ? BoolValue::TRUE : BoolValue::FALSE);
-      response->path = path;
       break;
     }
     case Navigation_Type::QTI_FOLLOW_PATH:
     {
-      nav_msgs::msg::Path path;
-      uint32_t goal = request->goal;
-      bool res = navigation_service_->compute_follow_path(goal, passing_ids, path);
-      RCLCPP_INFO(logger_, "get follow path %s", res ? "success" : "failed");
-      response->result = uint8_t(res ? BoolValue::TRUE : BoolValue::FALSE);
-      response->path = path;
+      res = navigation_service_->compute_follow_path(use_start, start, goal, passing_ids, list, point_list);
+      RCLCPP_INFO(logger_, "get follow path(passing waypoint) %s", res ? "success" : "failed");
       break;
     }
     default:
       RCLCPP_ERROR(logger_, "navigation type is error");
       break;
   }
+
+  geometry_msgs::msg::PoseStamped pose;
+  auto time = get_clock()->now();
+  std_msgs::msg::Header header;
+  header.frame_id = "/map";
+  header.stamp.sec = time.seconds();
+  header.stamp.nanosec = time.nanoseconds();
+  path.header = header;
+  auto size = point_list.size();
+  for (size_t i = 0; i < size; i++) {
+    pose.pose.position.x = point_list.at(i).x;
+    pose.pose.position.y = point_list.at(i).y;
+    pose.header.stamp = header.stamp;
+    path.poses.push_back(pose);
+  }
+
+  response->result = uint8_t(res ? BoolValue::TRUE : BoolValue::FALSE);
+  response->path = path;
+  len = list.size();
+  response->waypoint_id_list.reserve(len);
+  response->waypoint_id_list.resize(len);
+  for(uint32_t i = 0; i < len; i++) {
+    response->waypoint_id_list[i] = list[i];
+  }
+  print_follow_path(list);
 }
 
 void NavigationPathServiceServer::receive_p2p_request(
@@ -103,6 +129,21 @@ void NavigationPathServiceServer::receive_p2p_request(
   RCLCPP_INFO(logger_, "get follow path %s", res ? "success" : "failed");
   response->result = uint8_t(res ? BoolValue::TRUE : BoolValue::FALSE);
   response->path = path;
+}
+
+void NavigationPathServiceServer::print_follow_path(std::vector<uint32_t>& path)
+{
+  string str = "";
+
+  uint32_t len = path.size();
+  for(uint32_t i = 0; i < len; i++) {
+    uint32_t id = path[i];
+    stringstream buf;
+    buf << id;
+    str.append(buf.str());
+    str.append(",");
+  }
+  RCLCPP_INFO(logger_, "follow_path:%s", str.c_str());
 }
 }  // namespace navigation
 }  // namespace qrb_ros

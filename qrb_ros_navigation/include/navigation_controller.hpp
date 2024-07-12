@@ -54,6 +54,7 @@ private:
   std::shared_ptr<MarkingSystemServiceServer> ms_service_server_;
   std::shared_ptr<TFSubscriber> tf_subscriber_;
   std::shared_ptr<FollowPathActionServer> follow_path_server_;
+  std::shared_ptr<QTIFollowPathActionServer> qti_follow_path_server_;
   std::shared_ptr<NavigationActionServer> navigation_server_;
   std::shared_ptr<ExceptionSubscriber> exception_subscriber_;
   std::shared_ptr<OdomSubscriber> odom_sub_;
