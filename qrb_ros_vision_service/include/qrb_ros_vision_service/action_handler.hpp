@@ -59,10 +59,10 @@ private:
   std::shared_ptr<GoalHandleQRCodeCase> file_goal_handle_{ nullptr };
   std::shared_ptr<qrb::vision_manager::RequestManager> request_manager_{ nullptr };
   std::shared_ptr<rclcpp::Node> node_handler_{ nullptr };
+  rclcpp::CallbackGroup::SharedPtr callback_group_;
 
   rclcpp_action::Server<QRCodeCase>::SharedPtr qr_case_server_;
 
-  std::atomic<bool> send_result_;
 };
 
 }  // namespace qrb_ros::vision_service

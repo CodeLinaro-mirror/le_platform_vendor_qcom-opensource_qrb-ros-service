@@ -72,9 +72,12 @@ void VisionService::parse_parameter(const std::vector<std::string>& info_paramet
     std::string value = (*it).substr(value_index + 1);
     Parameter param;
     param.name = name;
+    RCLCPP_DEBUG(node_->get_logger(), "name: %s", name.c_str());
+    RCLCPP_DEBUG(node_->get_logger(), "name: %s", value.c_str());
     if (value_type == "int") {
       param.value.type = rclcpp::ParameterType::PARAMETER_INTEGER;
       param.value.integer_value = std::stoi(value);
+      RCLCPP_DEBUG(node_->get_logger(), "value: %d", param.value.integer_value);
     } else if (value_type == "bool") {
       param.value.type = rclcpp::ParameterType::PARAMETER_BOOL;
       if (value == "False") {
@@ -85,9 +88,11 @@ void VisionService::parse_parameter(const std::vector<std::string>& info_paramet
     } else if (value_type == "double") {
       param.value.type = rclcpp::ParameterType::PARAMETER_DOUBLE;
       param.value.double_value = std::stod(value);
+      RCLCPP_DEBUG(node_->get_logger(), "value: %f", param.value.double_value);
     } else if (value_type == "string") {
       param.value.type = rclcpp::ParameterType::PARAMETER_STRING;
       param.value.string_value = value;
+      RCLCPP_DEBUG(node_->get_logger(), "value: %s", value.c_str());
     }
     rcl_parameters.push_back(param);
   }
@@ -111,14 +116,17 @@ bool VisionService::send_pipeline_request(int action, int pipeline_id,
     // load or unload node
     qrb_ros_pms_interface::msg::NodeInfo info;
     for (auto it = infos.begin(); it != infos.end(); it++) {
+      RCLCPP_INFO(node_->get_logger(), "name: %s", (*it).node_name.c_str());
       info.node_name = (*it).node_name;
       info.package_name = (*it).package_name;
       info.plugin_name = (*it).plugin_name;
       if ((*it).pub_topic_name.size() != 0) {
-        info.pub_topic_name = (*it).pub_topic_name.begin()->first;
+        info.pub_topic_name = (*it).pub_topic_name[0];
+		RCLCPP_DEBUG(node_->get_logger(), "pub_topic_name: %s", info.pub_topic_name.c_str());
       }
       if ((*it).sub_topic_name.size() != 0) {
-        info.sub_topic_name = (*it).sub_topic_name.begin()->first;
+        info.sub_topic_name = (*it).sub_topic_name[0];
+		RCLCPP_DEBUG(node_->get_logger(), "sub_topic_name: %s", info.sub_topic_name.c_str());
       }
       parse_parameter((*it).parameters, info.parameters);
       request->nodes_info.push_back(info);
