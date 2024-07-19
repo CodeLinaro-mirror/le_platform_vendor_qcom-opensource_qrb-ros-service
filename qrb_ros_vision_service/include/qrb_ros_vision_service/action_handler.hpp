@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <map>
+#include <vector>
 
 #include "opencv2/opencv.hpp"
 #include "qrb_ros_vision_service_msgs/action/qr_code_case.hpp"
@@ -28,10 +29,10 @@ public:
                          std::shared_ptr<qrb::vision_manager::RequestManager> require_manager);
 
 private:
-  void qr_code_feedback(const std::string& content, const std::string& source);
+  void qr_code_feedback(const std::vector<std::string>& content, const std::string& source);
 
-  void qr_code_result(const std::string& content, const std::string& err_info, bool success,
-                      const std::string& source);
+  void qr_code_result(const std::vector<std::string>& content, const std::string& err_info,
+                      bool success, const std::string& source);
 
   rclcpp_action::GoalResponse handle_goal(const rclcpp_action::GoalUUID& uuid,
                                           std::shared_ptr<const QRCodeCase::Goal> goal);

@@ -148,21 +148,27 @@ void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCa
   result->content = "stop success";
   if (!ret) {
     result->error_info = "this case is not executed or stop failed";
+  } else {
+    std::string msg = "stop success";
+    result->contents.push_back(msg);
   }
   goal_handle->succeed(result);
 }
 
-void ActionHandler::qr_code_feedback(const std::string& content, const std::string& source)
+void ActionHandler::qr_code_feedback(const std::vector<std::string>& contents,
+                                     const std::string& source)
 {
-  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code feedback, %s", content.c_str());
+  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code feedback");
   auto feedback = std::make_shared<QRCodeCase::Feedback>();
-  feedback->content = content;
+  feedback->contents.resize(contents.size());
+  std::copy(contents.begin(), contents.end(), feedback->contents.begin());
   // file feedback
   if (file_goal_handle_ != nullptr && source == "file") {
     if (file_goal_handle_->is_canceling()) {
       auto result = std::make_shared<QRCodeCase::Result>();
       result->error_info = "user cancel the goal";
-      result->content = content;
+      result->contents.resize(contents.size());
+      std::copy(contents.begin(), contents.end(), result->contents.begin());
       result->success = false;
       file_goal_handle_->canceled(result);
       file_goal_handle_ = nullptr;
@@ -184,7 +190,8 @@ void ActionHandler::qr_code_feedback(const std::string& content, const std::stri
       RCLCPP_INFO(node_handler_->get_logger(), "%s handler is canceling", source.c_str());
       auto result = std::make_shared<QRCodeCase::Result>();
       result->error_info = "user cancel the goal";
-      result->content = content;
+      result->contents.resize(contents.size());
+      std::copy(contents.begin(), contents.end(), result->contents.begin());
       result->success = false;
       handler->canceled(result);
       mtx_.lock();
@@ -204,14 +211,15 @@ void ActionHandler::qr_code_feedback(const std::string& content, const std::stri
   }
 }
 
-void ActionHandler::qr_code_result(const std::string& content, const std::string& err_info,
+void ActionHandler::qr_code_result(const std::vector<std::string>& contents, const std::string& err_info,
                                    bool success, const std::string& source)
 {
   mtx_.lock();
-  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code result: %s", content.c_str());
+  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code result.");
   auto result = std::make_shared<QRCodeCase::Result>();
   result->error_info = err_info;
-  result->content = content;
+  result->contents.resize(contents.size());
+  std::copy(contents.begin(), contents.end(), result->contents.begin());
   result->success = success;
   // file feedback
   if (file_goal_handle_ != nullptr && source == "file") {
@@ -225,7 +233,7 @@ void ActionHandler::qr_code_result(const std::string& content, const std::string
 
   // can not find this handler
   if (handle_it == goal_handle_map_.end()) {
-    RCLCPP_ERROR(node_handler_->get_logger(), "can not find this handler: %s", source.c_str());
+    RCLCPP_INFO(node_handler_->get_logger(), "can not find this handler: %s", source.c_str());
     return;
   }
   for (auto handler : handle_it->second) {
@@ -242,6 +250,7 @@ void ActionHandler::create_image_sub(const std::string& source, const std::strin
 {
   RCLCPP_INFO(node_handler_->get_logger(), "receive image sub: %s", name.c_str());
   auto topic_callback = [this, cb](sensor_msgs::msg::Image::ConstSharedPtr msg) -> void {
+    RCLCPP_DEBUG(this->node_handler_->get_logger(), "receive image callback");
     auto mat = cv_bridge::toCvShare(msg, msg->encoding)->image;
     cb(mat);
   };

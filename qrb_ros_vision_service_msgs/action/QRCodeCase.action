@@ -7,9 +7,9 @@ uint8 action_id
 string[] file_path
 uint8 camera_id
 ---
-# In the last detection, if the detect result is duplicate, then the content is empty
-string content
+# In the last detection, if the detect result is duplicate, then the contents is empty
+string[] contents
 string error_info
 bool success
 ---
-string content
+string[] contents
