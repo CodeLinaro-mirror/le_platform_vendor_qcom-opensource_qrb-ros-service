@@ -15,19 +15,20 @@ ActionHandler::ActionHandler(std::shared_ptr<rclcpp::Node> node_handler,
   : node_handler_(node_handler), request_manager_(require_manager)
 {
   using namespace std::placeholders;
+  callback_group_ = node_handler_->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
+  auto options = rcl_action_server_get_default_options();
   qr_case_server_ = rclcpp_action::create_server<QRCodeCase>(
       node_handler_->get_node_base_interface(), node_handler_->get_node_clock_interface(),
       node_handler_->get_node_logging_interface(), node_handler_->get_node_waitables_interface(),
       "qr_case", std::bind(&ActionHandler::handle_goal, this, _1, _2),
       std::bind(&ActionHandler::handle_cancel, this, _1),
-      std::bind(&ActionHandler::handle_accepted, this, _1));
+      std::bind(&ActionHandler::handle_accepted, this, _1), options, callback_group_);
   request_manager_->register_qrcode_feedback_callback(
       std::bind(&ActionHandler::qr_code_feedback, this, _1, _2));
   request_manager_->register_qrcode_result_callback(
       std::bind(&ActionHandler::qr_code_result, this, _1, _2, _3, _4));
   request_manager_->register_create_image_sub_callback(
       std::bind(&ActionHandler::create_image_sub, this, _1, _2, _3));
-  send_result_.store(false);
 }
 
 bool ActionHandler::can_remove_goal_handle(
@@ -47,31 +48,34 @@ bool ActionHandler::is_camera_working(const uint8_t camera_id)
 rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::GoalUUID& uuid,
                                                        std::shared_ptr<const QRCodeCase::Goal> goal)
 {
+  std::unique_lock<std::mutex> lock(mtx_);
   if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE) {
     // qr stream case
+    RCLCPP_INFO(node_handler_->get_logger(), "receive start stream action goal");
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
   }
   if (goal->action_id == QRCodeCase::Goal::START_FILE_CASE && file_goal_handle_ == nullptr) {
     // detect file
+    RCLCPP_INFO(node_handler_->get_logger(), "receive start file action goal");
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
   }
 
   if ((goal->action_id == QRCodeCase::Goal::STOP_STREAM_CASE &&
        is_camera_working(goal->camera_id)) ||
       goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE) {
-    // stop the stream case
-    send_result_.store(true);
+    RCLCPP_INFO(node_handler_->get_logger(), "receive stop goal, %d", goal->action_id);
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
   }
 
-  RCLCPP_INFO(node_handler_->get_logger(),
-              "There has other camera stream or file detect, so request goal failed");
+  RCLCPP_ERROR(node_handler_->get_logger(),
+               "Can not execute this request goal due to camera not available");
   return rclcpp_action::GoalResponse::REJECT;
 }
 
 rclcpp_action::CancelResponse
 ActionHandler::handle_cancel(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
 {
+  RCLCPP_INFO(node_handler_->get_logger(), "receive cancel goal");
   const auto goal = goal_handle->get_goal();
   if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE &&
       is_camera_working(goal->camera_id)) {
@@ -141,6 +145,7 @@ void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCa
   bool ret = request_manager_->execute_qr_case(goal->action_id, goal->camera_id);
   auto result = std::make_shared<QRCodeCase::Result>();
   result->success = ret;
+  result->content = "stop success";
   if (!ret) {
     result->error_info = "this case is not executed or stop failed";
   }
@@ -149,6 +154,7 @@ void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCa
 
 void ActionHandler::qr_code_feedback(const std::string& content, const std::string& source)
 {
+  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code feedback, %s", content.c_str());
   auto feedback = std::make_shared<QRCodeCase::Feedback>();
   feedback->content = content;
   // file feedback
@@ -169,11 +175,13 @@ void ActionHandler::qr_code_feedback(const std::string& content, const std::stri
   // stream feedback
   auto handle_it = goal_handle_map_.find(source);
   if (handle_it == goal_handle_map_.end()) {
+    RCLCPP_ERROR(node_handler_->get_logger(), "can not find %s handler", source.c_str());
     return;
   }
   for (auto it = handle_it->second.begin(); it != handle_it->second.end();) {
     auto handler = (*it);
     if (handler->is_canceling()) {
+      RCLCPP_INFO(node_handler_->get_logger(), "%s handler is canceling", source.c_str());
       auto result = std::make_shared<QRCodeCase::Result>();
       result->error_info = "user cancel the goal";
       result->content = content;
@@ -200,7 +208,7 @@ void ActionHandler::qr_code_result(const std::string& content, const std::string
                                    bool success, const std::string& source)
 {
   mtx_.lock();
-  RCLCPP_INFO(node_handler_->get_logger(), "send qr code result: %s", source.c_str());
+  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code result: %s", content.c_str());
   auto result = std::make_shared<QRCodeCase::Result>();
   result->error_info = err_info;
   result->content = content;
@@ -212,21 +220,18 @@ void ActionHandler::qr_code_result(const std::string& content, const std::string
     return;
   }
 
-  if (send_result_.load()) {
-    return;
-  }
   // stream feedback
   auto handle_it = goal_handle_map_.find(source);
 
   // can not find this handler
   if (handle_it == goal_handle_map_.end()) {
+    RCLCPP_ERROR(node_handler_->get_logger(), "can not find this handler: %s", source.c_str());
     return;
   }
   for (auto handler : handle_it->second) {
     handler->succeed(result);
   }
   goal_handle_map_.erase(handle_it);
-  send_result_.store(false);
   auto sub_it = image_sub_map_.find(source);
   image_sub_map_.erase(sub_it);
   mtx_.unlock();
@@ -237,7 +242,6 @@ void ActionHandler::create_image_sub(const std::string& source, const std::strin
 {
   RCLCPP_INFO(node_handler_->get_logger(), "receive image sub: %s", name.c_str());
   auto topic_callback = [this, cb](sensor_msgs::msg::Image::ConstSharedPtr msg) -> void {
-    RCLCPP_INFO(this->node_handler_->get_logger(), "receive image callback");
     auto mat = cv_bridge::toCvShare(msg, msg->encoding)->image;
     cb(mat);
   };
