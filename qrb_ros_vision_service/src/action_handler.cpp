@@ -145,7 +145,6 @@ void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCa
   bool ret = request_manager_->execute_qr_case(goal->action_id, goal->camera_id);
   auto result = std::make_shared<QRCodeCase::Result>();
   result->success = ret;
-  result->content = "stop success";
   if (!ret) {
     result->error_info = "this case is not executed or stop failed";
   } else {
