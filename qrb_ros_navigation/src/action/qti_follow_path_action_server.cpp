@@ -115,11 +115,14 @@ void QTIFollowPathActionServer::update_current_pose(PoseStamped& pose)
 
   std::shared_ptr<GoalHandleQTIFollowPath> handle;
 
+  RCLCPP_INFO(logger_, "handle_map_ size = %d", handle_map_.size());
+
   for (auto it : handle_map_) {
     handle = it.second;
+    RCLCPP_INFO(logger_, "123");
     if (handle != nullptr && !(handle->is_canceling())) {
       handle->publish_feedback(feedback);
-      RCLCPP_DEBUG(this->get_logger(), "feedback x:%f, y:%f", pose.pose.position.x, pose.pose.position.y);
+      RCLCPP_INFO(this->get_logger(), "feedback x:%f, y:%f", pose.pose.position.x, pose.pose.position.y);
     }
   }
 }
@@ -187,20 +190,11 @@ void QTIFollowPathActionServer::receive_navigation_callback(uint64_t request_id,
 
 uint32_t QTIFollowPathActionServer::get_passing_waypoint(PoseStamped& pose)
 {
-  if (passing_ids_.size() == 0) {
-    RCLCPP_ERROR(logger_, "No passing through waypoint");
-    return 0;
-  }
-
   point_2d current_point;
   convert_pose_to_2d_point(pose, current_point);
 
-  uint32_t next_passing_id = get_next_passing_waypoint_id();
-  if (confirm_passing(next_passing_id, current_point)) {
-    current_passing_waypoint_id_ = next_passing_id;
-    next_passing_waypoing_index_++;
-  }
-  return current_passing_waypoint_id_;
+  uint32_t passing_id = get_passing_waypoint_id(current_point);
+  return passing_id;
 }
 
 void QTIFollowPathActionServer::convert_pose_to_2d_point(PoseStamped& pose, point_2d& point)
@@ -218,47 +212,17 @@ void QTIFollowPathActionServer::convert_pose_to_2d_point(PoseStamped& pose, poin
   RCLCPP_DEBUG(logger_, "Convert pose to position(%lf, %lf, %lf) on world map", point.x, point.y, point.angle);
 }
 
-uint32_t QTIFollowPathActionServer::get_next_passing_waypoint_id()
+uint32_t QTIFollowPathActionServer::get_passing_waypoint_id(point_2d& current_point)
 {
   uint32_t size = passing_ids_.size();
   if (size == 0) {
+    RCLCPP_INFO(logger_, "Find passing through waypoint failed due to no ids");
     return 0;
   }
-  if (next_passing_waypoing_index_ < size) {
-    RCLCPP_INFO(logger_, "get_next_passing_waypoint_id=%d", passing_ids_[next_passing_waypoing_index_]);
-    return passing_ids_[next_passing_waypoing_index_];
-  }
-  return 0;
-}
 
-bool QTIFollowPathActionServer::confirm_passing(uint32_t id, point_2d current_point)
-{
-  point_2d next_passing_waypoint;
-  bool res = navigation_service_->get_waypoint(id, next_passing_waypoint);
-  if (!res) {
-    RCLCPP_ERROR(logger_, "Find next passing through waypoint(%d) failed", id);
-    return false;
-  }
-  double current_distance = point_distance(next_passing_waypoint, current_point);
-  last_distance_3_ = last_distance_2_;
-  last_distance_2_ = current_distance_;
-  current_distance_ = current_distance;
-
-  if ((current_distance > last_distance_2_) &&
-      (current_distance > last_distance_3_)) {
-    RCLCPP_INFO(logger_, "Passing waypint id(%d), current_distance=%.2f,"
-      " last_distance_2=%.2f, last_distance_3=%.2f", id, current_distance_, last_distance_2_, last_distance_3_);
-    return true;
-  } else {
-    RCLCPP_INFO(logger_, "Approach waypint id(%d), current_distance=%.2f,"
-      " last_distance_2=%.2f, last_distance_3=%.2f", id, current_distance_, last_distance_2_, last_distance_3_);
-    return false;
-  }
-}
-
-double QTIFollowPathActionServer::point_distance(point_2d start_point, point_2d end_point)
-{
-  return hypot(start_point.x - end_point.x, start_point.y - end_point.y);
+  uint32_t id = navigation_service_->get_passing_waypoint_id(current_point);
+  RCLCPP_INFO(logger_, "Find passing through waypoint(%d)", id);
+  return id;
 }
 }  // namespace navigation
 }  // namespace qrb_ros
