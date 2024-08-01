@@ -11,10 +11,11 @@
 #include "nav_msgs/msg/occupancy_grid.hpp"
 #include "qrb_ros_amr_msgs/msg/wheel_status.hpp"
 #include "qrb_ros_amr_msgs/msg/battery_info.hpp"
-#include "qti_amr_ros2_control_interfaces/msg/charger_cmd.hpp"
+#include "qrb_ros_robot_base_msgs/msg/charger_cmd.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
 #include "geometry_msgs/msg/pose_stamped.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
+#include "geometry_msgs/msg/twist.hpp"
 #include "amr_manager.hpp"
 
 #include "tf2_geometry_msgs/tf2_geometry_msgs.h"
@@ -26,7 +27,7 @@
 
 using OccupancyGrid = nav_msgs::msg::OccupancyGrid;
 using PoseStamped = geometry_msgs::msg::PoseStamped;
-using ChargerCmd = qti_amr_ros2_control_interfaces::msg::ChargerCmd;
+using ChargerCmd = qrb_ros_robot_base_msgs::msg::ChargerCmd;
 
 using namespace qrb::amr_manager;
 
@@ -79,6 +80,9 @@ private:
   qrb::amr_manager::start_charging_func_t start_charging_callback_;
   qrb::amr_manager::notify_exception_func_t notify_exception_callback_;
   qrb::amr_manager::send_amr_state_changed_func_t send_amr_state_changed_callback_;
+
+  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
+  publish_twist_func_t publish_twist_cb_;
   rclcpp::Logger logger_{ rclcpp::get_logger("amr_status_transporter") };
 
   void wheel_status_callback(const qrb_ros_amr_msgs::msg::WheelStatus::SharedPtr msg);
@@ -94,6 +98,7 @@ private:
   void publish_amr_status();
   void pose_changed_callback(const PoseStamped::SharedPtr pose);
   void battery_status_callback(const sensor_msgs::msg::BatteryState::SharedPtr msg);
+  void send_velocity(geometry_msgs::msg::Twist& velocity);
 
 public:
   void notify_exception_event(bool exception, int error_code = 0);

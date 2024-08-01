@@ -26,6 +26,7 @@ class APIServiceServer : public rclcpp::Node
 private:
   rclcpp::Service<qrb_ros_amr_msgs::srv::API>::SharedPtr srv_ptr_;
   std::shared_ptr<AMRManager> amr_manager_;
+  std::shared_ptr<DeveloperModeSubscriber> dev_sub_;
 
   void init_service();
   void handle_api(const std::shared_ptr<rmw_request_id_t> request_header,
@@ -35,6 +36,7 @@ private:
 public:
   APIServiceServer(
       std::shared_ptr<AMRManager>& amr_manager,
+      std::shared_ptr<DeveloperModeSubscriber>& dev_sub,
       const rclcpp::NodeOptions& options = rclcpp::NodeOptions());
   ~APIServiceServer();
 

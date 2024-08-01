@@ -25,9 +25,6 @@ class SubCmdServer : public rclcpp::Node
 {
 private:
   rclcpp::Service<qrb_ros_amr_msgs::srv::SubCmd>::SharedPtr srv_ptr_;
-  std::mutex *mtx_;
-  std::condition_variable *cv_;
-  bool *success_;
   std::shared_ptr<AMRManager> amr_manager_;
 
   void init_service();

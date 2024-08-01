@@ -31,7 +31,7 @@ private:
 
   void create_client();
   void send_goal();
-  void goal_response_callback(std::shared_future<GoalHandleAE::SharedPtr> future);
+  void goal_response_callback(GoalHandleAE::SharedPtr goal_handle);
   void feedback_callback(GoalHandleAE::SharedPtr,
     const std::shared_ptr<const AE::Feedback> feedback);
   void result_callback(const GoalHandleAE::WrappedResult & result);
