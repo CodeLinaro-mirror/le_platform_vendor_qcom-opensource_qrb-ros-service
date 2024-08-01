@@ -1,3 +1,7 @@
+/imu_fusion:
+  ros__parameters:
+    gyro_factor: 0.95
+
 /odom_fusion:
   ros__parameters:
     frequency: 200.0
