@@ -60,6 +60,9 @@ void NavigationController::init_nodes()
   follow_path_server_ = std::shared_ptr<FollowPathActionServer>(
     new FollowPathActionServer(navigation_service_));
 
+  qti_follow_path_server_ = std::shared_ptr<QTIFollowPathActionServer>(
+    new QTIFollowPathActionServer(navigation_service_));
+
   navigation_server_ = std::shared_ptr<NavigationActionServer>(
     new NavigationActionServer(navigation_service_));
 
@@ -67,6 +70,7 @@ void NavigationController::init_nodes()
     new TFSubscriber(
       navigation_service_,
       follow_path_server_,
+      qti_follow_path_server_,
       navigation_server_));
 
   ms_service_server_ = std::shared_ptr<MarkingSystemServiceServer>(
@@ -82,6 +86,7 @@ void NavigationController::init_nodes()
   executor_->add_node(ms_service_server_);
   executor_->add_node(tf_subscriber_);
   executor_->add_node(follow_path_server_);
+  executor_->add_node(qti_follow_path_server_);
   executor_->add_node(navigation_server_);
   executor_->add_node(exception_subscriber_);
   executor_->add_node(odom_sub_);

@@ -34,6 +34,7 @@ private:
                        std::shared_ptr<ComputeFollowPath::Response> response);
   void receive_p2p_request(const std::shared_ptr<ComputeP2pPath::Request> request,
                        std::shared_ptr<ComputeP2pPath::Response> response);
+  void print_follow_path(std::vector<uint32_t>& path);
 
   std::shared_ptr<rclcpp::Service<ComputeFollowPath>> server_;
   std::shared_ptr<rclcpp::Service<ComputeP2pPath>> server2_;

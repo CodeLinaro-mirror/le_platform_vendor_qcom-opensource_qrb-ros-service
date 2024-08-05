@@ -95,28 +95,24 @@ void FollowPathActionServer::update_current_pose(PoseStamped& pose)
     return;
   }
 
-  if (server_global_handle_ == nullptr) {
-    RCLCPP_WARN(this->get_logger(), "server global handle is nullptr");
-    return;
-  }
+  // TODO: feedback
+  /*auto feedback = std::make_shared<FollowPath::Feedback>();
+  feedback->current_pose = pose;
 
-  auto result = std::make_shared<FollowPath::Result>();
-  if (server_global_handle_->is_canceling()) {
-    server_global_handle_->canceled(result);
-    server_global_handle_ = nullptr;
-    RCLCPP_INFO(this->get_logger(), "FollowPath Goal canceled");
-    return;
-  }
+  std::shared_ptr<GoalHandleFollowPath> handle;
 
-  if (rclcpp::ok()) {
-    server_global_handle_->succeed(result);
-    server_global_handle_ = nullptr;
-    RCLCPP_INFO(this->get_logger(), "Goal succeeded");
-  }
+  for (auto it : handle_map_) {
+    handle = it.second;
+    if (handle != nullptr && !(handle->is_canceling())) {
+      handle->publish_feedback(feedback);
+      RCLCPP_DEBUG(this->get_logger(), "feedback x:%f, y:%f", pose.pose.position.x, pose.pose.position.y);
+    }
+  }*/
 }
 
 bool FollowPathActionServer::is_pose_changed(PoseStamped& pose)
 {
+  bool is_changed = true;
   if (current_pose_.pose.position.x == pose.pose.position.x &&
       current_pose_.pose.position.y == pose.pose.position.y &&
       current_pose_.pose.position.z == pose.pose.position.z &&
@@ -124,7 +120,7 @@ bool FollowPathActionServer::is_pose_changed(PoseStamped& pose)
       current_pose_.pose.orientation.y == pose.pose.orientation.y &&
       current_pose_.pose.orientation.z == pose.pose.orientation.z &&
       current_pose_.pose.orientation.w == pose.pose.orientation.w) {
-    return false;
+    is_changed = false;
   }
 
   current_pose_.pose.position.x = pose.pose.position.x;
@@ -137,7 +133,7 @@ bool FollowPathActionServer::is_pose_changed(PoseStamped& pose)
   current_pose_.header.stamp = pose.header.stamp;
   current_pose_.header.frame_id = pose.header.frame_id;
 
-  return true;
+  return is_changed;
 }
 
 void FollowPathActionServer::receive_navigation_callback(uint64_t request_id, bool result)
@@ -174,6 +170,5 @@ void FollowPathActionServer::receive_navigation_callback(uint64_t request_id, bo
 
   handle = nullptr;
 }
-
 }  // namespace navigation
 }  // namespace qrb_ros

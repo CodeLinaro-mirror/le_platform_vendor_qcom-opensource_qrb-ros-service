@@ -147,6 +147,13 @@ void VirtualPathServiceServer::receive_request(
       response->waypoint_id = id;
       break;
     }
+    case APIID::SetBypassing:
+    {
+      bool bypassing = request->bypassing;
+      navigation_service_->set_bypassing_obstacle(bypassing);
+      RCLCPP_INFO(logger_, "set bypassing obstacle(%d)", bypassing);
+      break;
+    }
     default:
       RCLCPP_ERROR(logger_, "api id is error");
       break;

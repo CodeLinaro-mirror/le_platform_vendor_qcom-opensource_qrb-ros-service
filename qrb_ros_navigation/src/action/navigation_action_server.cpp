@@ -39,7 +39,6 @@ void NavigationActionServer::init_server()
       std::bind(&NavigationActionServer::handle_cancel, this, _1),
       std::bind(&NavigationActionServer::handle_accepted, this, _1));
 
-
   rviz_subscriber_ = this->create_subscription<PoseStamped>(
       "goal_pose", 10, std::bind(&NavigationActionServer::receive_rviz_goal, this, _1));
 }
@@ -75,13 +74,6 @@ rclcpp_action::CancelResponse
 NavigationActionServer::handle_cancel(const std::shared_ptr<GoalHandleNavigate> goal_handle)
 {
   RCLCPP_INFO(logger_, "Received request to cancel goal");
-
-  rclcpp_action::GoalUUID goal_id = goal_handle->get_goal_id();
-  uint64_t request_id = request_id_map_[goal_id];
-  if (request_id == 0) {
-    RCLCPP_INFO(logger_, "Received request to cancel goal");
-    return rclcpp_action::CancelResponse::REJECT;
-  }
 
   if (navigation_service_ !=  nullptr) {
     if (navigation_service_->request_stop_p2p_navigation()) {
@@ -220,6 +212,5 @@ void NavigationActionServer::receive_rviz_goal(const PoseStamped::SharedPtr pose
     }
   }
 }
-
 }  // namespace navigation
 }  // namespace qrb_ros
