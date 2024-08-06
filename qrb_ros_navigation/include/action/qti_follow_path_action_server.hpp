@@ -48,9 +48,7 @@ private:
 
   uint32_t get_passing_waypoint(PoseStamped& pose);
   void convert_pose_to_2d_point(PoseStamped& pose, point_2d& point);
-  uint32_t get_next_passing_waypoint_id();
-  bool confirm_passing(uint32_t id, point_2d current_point);
-  double point_distance(point_2d start_point, point_2d end_point);
+  uint32_t get_passing_waypoint_id(point_2d& current_point);
 
   std::shared_ptr<NavigationService> navigation_service_;
   rclcpp_action::Server<QTIFollowPath>::SharedPtr action_server_ptr_;

@@ -54,6 +54,13 @@ enum class Navigation_Type
   QTI_FOLLOW_PATH = 5,
 };
 
+enum class SubCommand
+{
+  CANCEL = 1,
+  PAUSE = 2,
+  RESUME = 3,
+};
+
 class StringUtil
 {
 public:
@@ -110,6 +117,26 @@ public:
         break;
       case Navigation_Type::FOLLOW_PATH:
         message = "FOLLOW_PATH";
+        break;
+      default:
+        message = "INVAILD";
+        break;
+    }
+    return message;
+  }
+
+  static std::string subcmd_to_string(int cmd)
+  {
+    std::string message;
+    switch((SubCommand)cmd) {
+      case SubCommand::CANCEL:
+        message = "CANCEL";
+        break;
+      case SubCommand::PAUSE:
+        message = "PAUSE";
+        break;
+      case SubCommand::RESUME:
+        message = "RESUME";
         break;
       default:
         message = "INVAILD";

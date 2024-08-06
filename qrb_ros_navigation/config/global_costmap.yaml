@@ -15,4 +15,4 @@ costmapWidthInWorld: 0.0
 costmapHeightInWorld: 0.0
 costmapGenerationFrequency: 10
 costmapPublishrequency: 5
-costmapTopicName: global_costmap
+costmapTopicName: /global_costmap/costmap

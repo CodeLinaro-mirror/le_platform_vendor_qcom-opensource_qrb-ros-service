@@ -126,7 +126,7 @@ void NavigationPathServiceServer::receive_p2p_request(
   PoseStamped start = request->start;
   bool use_start = request->use_start;
   bool res = navigation_service_->compute_p2p_path(use_start, start, goal, path);
-  RCLCPP_INFO(logger_, "get follow path %s", res ? "success" : "failed");
+  RCLCPP_INFO(logger_, "get p2p path %s", res ? "success" : "failed");
   response->result = uint8_t(res ? BoolValue::TRUE : BoolValue::FALSE);
   response->path = path;
 }

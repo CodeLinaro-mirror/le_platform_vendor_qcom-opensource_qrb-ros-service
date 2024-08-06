@@ -14,4 +14,4 @@ costmapWidthInWorld: 4.0
 costmapHeightInWorld: 4.0
 costmapGenerationFrequency: 10
 costmapPublishrequency: 5
-costmapTopicName: local_costmap
+costmapTopicName: /local_costmap/costmap

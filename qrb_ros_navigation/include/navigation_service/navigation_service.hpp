@@ -87,15 +87,17 @@ public:
   uint32_t add_target_waypoint(point_2d& point);
   void set_bypassing_obstacle(bool val);
 
-
   //FollowPathActionServer
   void handle_amr_exception(bool exception);
   bool arrive_final_target_point_scope(point_2d& current_point, point_2d& final_point);
   uint64_t request_follow_path(Path path);
   uint64_t request_follow_path(uint32_t goal, std::vector<uint32_t>& passing_ids);
+  uint32_t get_passing_waypoint_id(point_2d& current_point);
   bool request_stop_follow_path_navigation();
   void register_navigation_callback(navigation_completed_func_t cb);
   bool update_current_pose(PoseStamped& pose);
+  void request_pause_follow_path();
+  void request_resume_follow_path();
 
   //NavigationActionServer
   uint64_t request_navigation(geometry_msgs::msg::PoseStamped& pose1,

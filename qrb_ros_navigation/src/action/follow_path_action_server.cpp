@@ -8,6 +8,8 @@
 constexpr char const* node_name = "follow_path_action_server";
 constexpr char const* action_name = "followpath";
 
+constexpr char const * service_name = "follow_path_sub_cmd";
+
 namespace qrb_ros
 {
 namespace navigation
@@ -37,6 +39,13 @@ void FollowPathActionServer::init_server()
       this, action_name, std::bind(&FollowPathActionServer::handle_goal, this, _1, _2),
       std::bind(&FollowPathActionServer::handle_cancel, this, _1),
       std::bind(&FollowPathActionServer::handle_accepted, this, _1));
+
+  service_ = this->create_service<FollowPathSubCmd>(
+    service_name,
+    std::bind(&FollowPathActionServer::receive_request,
+    this,
+    _1,
+    _2));
 }
 
 rclcpp_action::GoalResponse FollowPathActionServer::handle_goal(
@@ -169,6 +178,25 @@ void FollowPathActionServer::receive_navigation_callback(uint64_t request_id, bo
   handle_map_.erase(request_id);
 
   handle = nullptr;
+}
+
+void FollowPathActionServer::receive_request(
+    const std::shared_ptr<FollowPathSubCmd::Request> request,
+    std::shared_ptr<FollowPathSubCmd::Response> response)
+{
+  int cmd = request->subcommand;
+  RCLCPP_INFO(logger_, "sub cmd: %s", StringUtil::subcmd_to_string(cmd).c_str());
+
+  if (cmd == (int)SubCommand::PAUSE) {
+    navigation_service_->request_pause_follow_path();
+  } else if (cmd == (int)SubCommand::RESUME) {
+    navigation_service_->request_resume_follow_path();
+  } else {
+    RCLCPP_INFO(logger_, "error: unkown sub command");
+    response->result = false;
+    return;
+  }
+  response->result = true;
 }
 }  // namespace navigation
 }  // namespace qrb_ros
