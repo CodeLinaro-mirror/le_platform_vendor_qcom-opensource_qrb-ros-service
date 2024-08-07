@@ -128,9 +128,13 @@ bool PipelineServer::load_node_to_container(
                 "Waiting for the component manager service to appear...");
   }
 
+  if (request->nodes_info.empty()) {
+    RCLCPP_ERROR(this->get_logger(), "Invalid Nodes info, exit");
+    return false;
+  }
+
   RCLCPP_INFO(this->get_logger(), "Container %d loading node",
               target_container.pipeline_id);
-
   for (size_t i = 0; i < request->nodes_info.size(); ++i) {
     auto load_request =
         std::make_shared<composition_interfaces::srv::LoadNode::Request>();
