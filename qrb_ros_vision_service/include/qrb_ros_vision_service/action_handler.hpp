@@ -28,6 +28,8 @@ public:
   explicit ActionHandler(std::shared_ptr<rclcpp::Node> node_handler,
                          std::shared_ptr<qrb::vision_manager::RequestManager> require_manager);
 
+  ~ActionHandler();
+
 private:
   void qr_code_feedback(const std::vector<std::string>& content, const std::string& source);
 
@@ -53,6 +55,8 @@ private:
 
   bool is_camera_working(const uint8_t camera_id);
 
+  void remove_file_handler();
+
   std::mutex mtx_;
 
   std::map<std::string, std::vector<std::shared_ptr<GoalHandleQRCodeCase>>> goal_handle_map_;
@@ -63,7 +67,7 @@ private:
   rclcpp::CallbackGroup::SharedPtr callback_group_;
 
   rclcpp_action::Server<QRCodeCase>::SharedPtr qr_case_server_;
-
+  std::shared_ptr<std::thread> thread_;
 };
 
 }  // namespace qrb_ros::vision_service
