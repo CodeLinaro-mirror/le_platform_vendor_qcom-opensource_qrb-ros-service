@@ -33,14 +33,16 @@ void MappingServiceServer::init_server()
 void MappingServiceServer::handle_mapping(const std::shared_ptr<rmw_request_id_t> request_header,
   const std::shared_ptr<qrb_ros_amr_msgs::srv::Mapping::Request> request,
   std::shared_ptr<qrb_ros_amr_msgs::srv::Mapping::Response> response) {
-  bool start_mapping = request->start_mapping;
-  RCLCPP_INFO(logger_, "handle_mapping, start_mapping=%d", start_mapping);
+  uint8_t cmd = request->cmd;
+  RCLCPP_INFO(logger_, "handle_mapping, cmd=%d", cmd);
 
   bool result;
-  if (start_mapping) {
+  if (cmd == (uint8_t)Mapping_Cmd::START_MAPPING) {
     result = amr_manager_->start_mapping();
-  } else {
+  } else if (cmd == (uint8_t)Mapping_Cmd::STOP_MAPPING) {
     result = amr_manager_->stop_mapping();
+  } else if (cmd == (uint8_t)Mapping_Cmd::LOAD_MAP) {
+    result = amr_manager_->load_map();
   }
   response->result = result;
 }

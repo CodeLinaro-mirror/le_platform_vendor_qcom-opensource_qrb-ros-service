@@ -52,8 +52,8 @@ void AMRController::init_nodes()
   nav_client_ = std::shared_ptr<NavigationActionClient>(
                new NavigationActionClient(amr_manager_));
 
-/*  cartographer_service_client_ = std::shared_ptr<CartographerServiceClient>(
-               new CartographerServiceClient(amr_manager_));*/
+  cartographer_service_client_ = std::shared_ptr<CartographerServiceClient>(
+               new CartographerServiceClient(amr_manager_));
 
   amr_mode_client_ = std::shared_ptr<AMRModeServiceClient>(
                new AMRModeServiceClient(amr_manager_));
@@ -69,7 +69,7 @@ void AMRController::init_nodes()
   executor_->add_node(sub_cmd_server_);
   executor_->add_node(auto_mapper_client_);
   executor_->add_node(nav_client_);
-//  executor_->add_node(cartographer_service_client_);
+  executor_->add_node(cartographer_service_client_);
   executor_->add_node(amr_mode_client_);
   executor_->add_node(amr_status_transporter_);
 }
