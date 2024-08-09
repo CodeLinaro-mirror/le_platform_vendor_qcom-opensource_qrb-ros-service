@@ -1,7 +1,7 @@
 // Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 
-#include "qrb_ros_sensor_service/odom_fusion.hpp"
+#include "qrb_ros_sensor_service/localization_fusion.hpp"
 
 namespace qrb_ros::sensor_service
 {

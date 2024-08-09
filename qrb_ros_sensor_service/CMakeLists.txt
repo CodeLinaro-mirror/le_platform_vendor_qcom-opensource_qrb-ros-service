@@ -44,7 +44,7 @@ rclcpp_components_register_nodes(${PROJECT_NAME}_imu_fusion
 )
 
 ament_auto_add_library(${PROJECT_NAME}_localization_fusion SHARED
-  src/odom_fusion.cpp
+  src/localization_fusion.cpp
 )
 target_link_libraries(${PROJECT_NAME}_localization_fusion
   ${robot_localization_LIBRARIES}
