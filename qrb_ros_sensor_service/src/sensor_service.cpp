@@ -5,8 +5,8 @@
 
 #include "qrb_ros_sensor_service/collision_alert.hpp"
 #include "qrb_ros_sensor_service/imu_fusion.hpp"
+#include "qrb_ros_sensor_service/localization_fusion.hpp"
 #include "qrb_ros_sensor_service/nearest_object_detect.hpp"
-#include "qrb_ros_sensor_service/odom_fusion.hpp"
 #include "qrb_ros_sensor_service/rollover_detect.hpp"
 
 using namespace std::placeholders;
