@@ -36,6 +36,13 @@ rclcpp_components_register_nodes(${PROJECT_NAME}_collision_alert
   qrb_ros::sensor_service::CollisionAlert
 )
 
+ament_auto_add_library(${PROJECT_NAME}_imu_fusion SHARED
+  src/imu_fusion.cpp
+)
+rclcpp_components_register_nodes(${PROJECT_NAME}_imu_fusion
+  qrb_ros::sensor_service::ImuFusion
+)
+
 ament_auto_add_library(${PROJECT_NAME}_odom_fusion SHARED
   src/odom_fusion.cpp
 )
