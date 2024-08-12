@@ -145,11 +145,20 @@ bool PipelineServer::load_node_to_container(
         "/container_" + std::to_string(target_container.pipeline_id);
     load_request->parameters = request->nodes_info[i].parameters;
 
+    std::string pub_remap = request->nodes_info[i].pub_topic_name +
+                        ":=" + request->nodes_info[i].pub_topic_name +
+                        "_node_" + std::to_string(i) + "_pub";
+    request->nodes_info[i].pub_topic_name = request->nodes_info[i].pub_topic_name +
+                        "_node_" + std::to_string(i) + "_pub";
+
+    load_request->remap_rules.push_back(pub_remap);
+
     if (target_container.node_num > 0) {
       auto end_node = target_container.node_info.back();
-      std::string remap = request->nodes_info[i].sub_topic_name +
+      std::string sub_remap = request->nodes_info[i].sub_topic_name +
                           ":=" + end_node.pub_topic_name;
-      load_request->remap_rules = {remap};
+      request->nodes_info[i].sub_topic_name = end_node.pub_topic_name;
+      load_request->remap_rules.push_back(sub_remap);
     }
 
     auto result = client->async_send_request(std::move(load_request));
