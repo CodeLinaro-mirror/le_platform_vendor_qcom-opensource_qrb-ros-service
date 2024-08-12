@@ -39,32 +39,35 @@ SensorService::~SensorService()
   }
 }
 
-bool SensorService::load_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
+bool SensorService::register_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
 {
+  std::lock_guard<std::mutex> lg(use_count_lock_);
+
   if (components_.find(task_id) != components_.end()) {
-    response->err_info = "task is running";
-    return false;
+    task_use_count_[task_id] += 1;
+    return true;
   }
 
   rclcpp::Node::SharedPtr node_ptr = nullptr;
-
   rclcpp::NodeOptions options;
 
-  if (task_id == SensorTask::Request::START_NEAREST_OBJECT_DETECTION) {
+  if (task_id == SensorTask::Request::REGISTER_NEAREST_OBJECT_DETECTION) {
     node_ptr = std::make_shared<NearestObjectDetect>(options);
-  } else if (task_id == SensorTask::Request::START_IMU_FUSION) {
+  } else if (task_id == SensorTask::Request::REGISTER_IMU_FUSION) {
     node_ptr = std::make_shared<ImuFusion>(options);
-  } else if (task_id == SensorTask::Request::START_ODOM_FUSION) {
-    node_ptr = std::make_shared<OdomFusion>(options);
-  } else if (task_id == SensorTask::Request::START_ROLLOVER_DETECTION) {
+  } else if (task_id == SensorTask::Request::REGISTER_LOCALIZATION_FUSION) {
+    node_ptr = std::make_shared<LocalizationFusion>(options);
+  } else if (task_id == SensorTask::Request::REGISTER_ROLLOVER_DETECTION) {
     node_ptr = std::make_shared<RolloverDetect>(options);
-  } else if (task_id == SensorTask::Request::START_COLLISION_ALERT) {
+  } else if (task_id == SensorTask::Request::REGISTER_COLLISION_ALERT) {
     node_ptr = std::make_shared<CollisionAlert>(options);
   } else {
     RCLCPP_ERROR_STREAM(get_logger(), "task id: " << task_id << " unknown");
+    response->err_info = "unknown task id";
     return false;
   }
 
+  task_use_count_.emplace(task_id, 1);
   components_.emplace(task_id, node_ptr);
   executor_->add_node(node_ptr);
 
@@ -73,17 +76,22 @@ bool SensorService::load_task(uint32_t task_id, SensorTask::Response::SharedPtr 
   return true;
 }
 
-bool SensorService::unload_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
+bool SensorService::unregister_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
 {
+  std::lock_guard<std::mutex> lg(use_count_lock_);
+
   auto start_task_id = task_id - 1;
   if (components_.find(start_task_id) == components_.end()) {
-    response->err_info = "task is not running";
-    return false;
+    return true;
   }
 
-  auto node = components_.at(start_task_id);
-  executor_->remove_node(node);
-  components_.erase(start_task_id);
+  task_use_count_[start_task_id] -= 1;
+
+  if (task_use_count_[start_task_id] <= 0) {
+    auto node = components_.at(start_task_id);
+    executor_->remove_node(node);
+    components_.erase(start_task_id);
+  }
 
   response->success = true;
   return true;
@@ -94,15 +102,17 @@ void SensorService::task_service_callback(const SensorTask::Request::SharedPtr r
 {
   auto task_id = request->task_id;
 
-  if (task_id == request->START_NEAREST_OBJECT_DETECTION || task_id == request->START_IMU_FUSION ||
-      task_id == request->START_ODOM_FUSION || task_id == request->START_ROLLOVER_DETECTION ||
-      task_id == request->START_COLLISION_ALERT) {
-    load_task(task_id, response);
-  } else if (task_id == request->STOP_NEAREST_OBJECT_DETECTION ||
-             task_id == request->STOP_IMU_FUSION || task_id == request->STOP_ODOM_FUSION ||
-             task_id == request->STOP_ROLLOVER_DETECTION ||
-             task_id == request->STOP_COLLISION_ALERT) {
-    unload_task(task_id, response);
+  if (task_id == request->REGISTER_NEAREST_OBJECT_DETECTION ||
+      task_id == request->REGISTER_IMU_FUSION || task_id == request->REGISTER_LOCALIZATION_FUSION ||
+      task_id == request->REGISTER_ROLLOVER_DETECTION ||
+      task_id == request->REGISTER_COLLISION_ALERT) {
+    register_task(task_id, response);
+  } else if (task_id == request->UNREGISTER_NEAREST_OBJECT_DETECTION ||
+             task_id == request->UNREGISTER_IMU_FUSION ||
+             task_id == request->UNREGISTER_LOCALIZATION_FUSION ||
+             task_id == request->UNREGISTER_ROLLOVER_DETECTION ||
+             task_id == request->UNREGISTER_COLLISION_ALERT) {
+    unregister_task(task_id, response);
   } else {
     RCLCPP_ERROR_STREAM(get_logger(), "task id is invalid: " << task_id);
     response->success = false;
