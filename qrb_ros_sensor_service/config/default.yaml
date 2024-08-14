@@ -1,0 +1,25 @@
+/imu_fusion:
+  ros__parameters:
+    gyro_factor: 0.95
+
+/odom_fusion:
+  ros__parameters:
+    frequency: 200.0
+    imu0: imu/data
+    imu0_config: [false, false, false,  # x, y, z
+                  true,  true,  true,   # roll, pitch, yaw
+                  false, false, false,  # vx, vy, vz
+                  true,  true,  true,   # vroll, vpitch, vyaw
+                  false, false, false]  # ax, ay, az
+    imu0_queue_size: 5
+
+/rollover_detect:
+  ros__parameters:
+    roll_threshold: 60.0
+    pitch_threshold: 60.0
+    event_interval: 1.0
+
+/collision_alert:
+  ros__parameters:
+    distance_threshold: 0.1
+    event_interval: 1.0
