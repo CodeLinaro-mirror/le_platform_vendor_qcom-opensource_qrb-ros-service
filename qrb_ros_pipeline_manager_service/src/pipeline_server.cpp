@@ -51,6 +51,8 @@ void PipelineServer::handle_service(
       return;
     auto target_container = it->second;
     response->success = load_node_to_container(target_container, request);
+    if(response->success != true)
+	return;
     auto end_node = target_container.node_info.back();
     response->node_name =
         "/" + target_container.pipeline_namespace + "/" + end_node.node_name;
