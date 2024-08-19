@@ -25,8 +25,6 @@ VisionService::VisionService()
   response_ = std::make_shared<VisionTask::Response>();
   request_manager_->register_pipeline_request_callback(
       std::bind(&VisionService::send_pipeline_request, this, _1, _2, _3, _4, _5, _6));
-  request_manager_->register_task_result_callback(
-      std::bind(&VisionService::send_task_result, this, _1, _2, _3));
 }
 
 void VisionService::run()
