@@ -21,7 +21,7 @@ find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(qrb_ros_robot_base_msgs REQUIRED)
-#find_package(qrb_ros_slam_msgs REQUIRED)
+find_package(qrb_ros_slam_msgs REQUIRED)
 ament_auto_find_build_dependencies()
 
 include_directories(
@@ -42,7 +42,7 @@ set(source
   src/topic/exception_subscriber.cpp
   src/service/api_service_server.cpp
   src/service/sub_cmd_service_server.cpp
-#  src/service/cartographer_service_client.cpp
+  src/service/cartographer_service_client.cpp
   src/service/amr_mode_service_client.cpp
   src/service/mapping_service_server.cpp
   src/action/auto_mapper_action_client.cpp
@@ -70,7 +70,7 @@ ament_target_dependencies(qrb_ros_amr
   "tf2_geometry_msgs"
   "sensor_msgs"
   "qrb_ros_robot_base_msgs"
-#  "qrb_ros_slam_msgs"
+  "qrb_ros_slam_msgs"
 )
 
 

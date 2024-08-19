@@ -18,7 +18,7 @@
   <depend>qrb_ros_amr_msgs</depend>
   <depend>qrb_ros_navigation_msgs</depend>
   <depend>qrb_ros_robot_base_msgs</depend>
-
+  <depend>qrb_ros_slam_msgs</depend>
   <depend>qrb_amr_manager</depend>
 
   <export>

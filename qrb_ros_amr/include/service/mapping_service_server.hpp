@@ -13,11 +13,18 @@
 #include <string>
 
 using namespace qrb::amr_manager;
+using Mapping = qrb_ros_amr_msgs::srv::Mapping;
 
 namespace qrb_ros
 {
 namespace amr
 {
+enum class Mapping_Cmd
+{
+  LOAD_MAP = 1,
+  START_MAPPING = 2,
+  STOP_MAPPING = 3,
+};
 
 class MappingServiceServer : public rclcpp::Node
 {
