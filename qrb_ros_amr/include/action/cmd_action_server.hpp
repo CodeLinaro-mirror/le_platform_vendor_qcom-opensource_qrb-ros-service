@@ -32,6 +32,7 @@ public:
   const static int P2PNAV = 3;
   const static int FOLLOW_PATH = 4;
   const static int CHARGING = 5;
+  const static int WaypointFollowPath = 6;
 
   static std::string cmd_to_string(int cmd)
   {

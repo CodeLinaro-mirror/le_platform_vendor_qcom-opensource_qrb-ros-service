@@ -28,6 +28,7 @@ public:
   const static int AE = 22;
   const static int P2PNAV = 23;
   const static int FOLLOW_PATH = 24;
+  const static int WAYPOINT_FOLLOW_PATH = 25;
 
   const static int CANCEL = 31;
   const static int PAUSE = 32;

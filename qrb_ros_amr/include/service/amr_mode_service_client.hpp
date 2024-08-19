@@ -11,9 +11,9 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "amr_manager.hpp"
-#include "qti_amr_ros2_control_interfaces/srv/set_control_mode.hpp"
+#include "qrb_ros_robot_base_msgs/srv/set_control_mode.hpp"
 
-using SetControlMode = qti_amr_ros2_control_interfaces::srv::SetControlMode;
+using SetControlMode = qrb_ros_robot_base_msgs::srv::SetControlMode;
 using namespace qrb::amr_manager;
 
 namespace qrb_ros

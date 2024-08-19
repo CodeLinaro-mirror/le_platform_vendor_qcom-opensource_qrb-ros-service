@@ -15,7 +15,7 @@ def generate_launch_description():
 
     qrb_ros_amr_node = Node(
         package='qrb_ros_amr',
-        executable='demo',
+        executable='qrb_ros_amr',
     )
 
     return LaunchDescription([qrb_ros_amr_node])

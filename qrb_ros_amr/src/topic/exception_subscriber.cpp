@@ -17,6 +17,7 @@ ExceptionSubscriber::ExceptionSubscriber(
   : Node("exception_sub",options),
   amr_manager_(amr_manager)
 {
+  init_subscription();
 }
 
 ExceptionSubscriber::~ExceptionSubscriber()
@@ -26,12 +27,21 @@ ExceptionSubscriber::~ExceptionSubscriber()
 
 void ExceptionSubscriber::init_subscription()
 {
-
+  using namespace std::placeholders;
+  sub_ = create_subscription<qrb_ros_amr_msgs::msg::Exception>(
+    "exception", 10, std::bind(&ExceptionSubscriber::subscriber_callback, this, _1));
 }
 
 void ExceptionSubscriber::subscriber_callback(const qrb_ros_amr_msgs::msg::Exception::SharedPtr msg)
 {
-
+  int message;
+  if(msg->amr_exception) {
+    message = Message::AMR_EXCEPTION;
+  } else {
+    message = Message::AMR_NORMAL;
+  }
+  int error_code = msg->error_code;
+  amr_manager_->process_event(message, error_code);
 }
 }  // namespace amr
 }  // namespace qrb_ros
