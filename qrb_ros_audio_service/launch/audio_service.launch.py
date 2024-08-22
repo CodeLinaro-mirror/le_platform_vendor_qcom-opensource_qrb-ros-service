@@ -7,6 +7,7 @@ from launch_ros.descriptions import ComposableNode
 
 def generate_launch_description():
     return LaunchDescription([ComposableNodeContainer(
+        output='screen',
         name='component_audio_service_container',
         namespace='',
         package='rclcpp_components',

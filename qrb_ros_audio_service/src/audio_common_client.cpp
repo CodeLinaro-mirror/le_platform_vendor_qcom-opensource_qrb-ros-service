@@ -25,15 +25,21 @@ AudioCommonClient * AudioCommonClient::instance = nullptr;
 AudioCommonClient::AudioCommonClient(const rclcpp::NodeOptions & options)
   : Node(AUDIO_COMMON_CLIENT_NODE_NAME, options)
 {
-  callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
-  rclcpp::SubscriptionOptions sub_options;
-  sub_options.callback_group = callback_group_;
+  playback_callback_group_ =
+      this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+  rclcpp::SubscriptionOptions playback_sub_options;
+  playback_sub_options.callback_group = playback_callback_group_;
 
-  playback_client_ =
-      rclcpp_action::create_client<AudioCommonAction>(this, PLAYBACK_SERVER_NAME, callback_group_);
+  record_callback_group_ =
+      this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
+  rclcpp::SubscriptionOptions record_sub_options;
+  record_sub_options.callback_group = record_callback_group_;
 
-  record_client_ =
-      rclcpp_action::create_client<AudioCommonAction>(this, RECORD_SERVER_NAME, callback_group_);
+  playback_client_ = rclcpp_action::create_client<AudioCommonAction>(
+      this, PLAYBACK_SERVER_NAME, playback_callback_group_);
+
+  record_client_ = rclcpp_action::create_client<AudioCommonAction>(
+      this, RECORD_SERVER_NAME, record_callback_group_);
 
   send_goal_options.goal_response_callback =
       std::bind(&AudioCommonClient::goal_response_callback, this, _1);
@@ -112,6 +118,11 @@ bool AudioCommonClient::stream_cb(const struct StreamConfigs & stream_configs,
   RCLCPP_INFO(AudioCommonClient::instance->get_logger(),
       "receive cmd %s audio_comm_handle 0x%" PRIx64 "", cmd_str.c_str(), audio_comm_handle);
 
+  if (!client->wait_for_action_server(std::chrono::seconds(0))) {
+    RCLCPP_ERROR(AudioCommonClient::instance->get_logger(), "action server not available...");
+    return false;
+  }
+
   switch (cmd) {
     case StreamCommand::MUTE:
       goal_msg->mute = stream_configs.mute;
@@ -143,11 +154,11 @@ bool AudioCommonClient::stream_cb(const struct StreamConfigs & stream_configs,
       return false;
   }
 
-  if (!client->wait_for_action_server(std::chrono::seconds(0))) {
-    RCLCPP_ERROR(AudioCommonClient::instance->get_logger(), "waiting action server available...");
+  try {
+    client->async_send_goal(*goal_msg, AudioCommonClient::instance->send_goal_options);
+  } catch (const std::exception & e) {
+    RCLCPP_ERROR(AudioCommonClient::instance->get_logger(), "caught exception: %s", e.what());
   }
-
-  client->async_send_goal(*goal_msg, AudioCommonClient::instance->send_goal_options);
 
   return true;
 }

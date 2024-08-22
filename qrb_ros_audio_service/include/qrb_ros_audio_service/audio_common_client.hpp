@@ -4,7 +4,6 @@
 #ifndef QRB_ROS_DEMOS_ACTION__ACTION_CLIENT_HPP_
 #define QRB_ROS_DEMOS_ACTION__ACTION_CLIENT_HPP_
 
-#include <cstddef>
 #include <memory>
 
 #include <rclcpp/rclcpp.hpp>
@@ -37,14 +36,12 @@ public:
       uint64_t audio_comm_handle);
 
 private:
-  rclcpp::CallbackGroup::SharedPtr callback_group_{ nullptr };
+  rclcpp::CallbackGroup::SharedPtr playback_callback_group_{ nullptr };
+  rclcpp::CallbackGroup::SharedPtr record_callback_group_{ nullptr };
   void goal_response_callback(const GoalHandleAudioCommonAction::SharedPtr & goal_handle);
   void feedback_callback(GoalHandleAudioCommonAction::SharedPtr,
       const std::shared_ptr<const AudioCommonAction::Feedback> feedback);
   void result_callback(const GoalHandleAudioCommonAction::WrappedResult & result);
-
-  rclcpp::TimerBase::SharedPtr timer_{ nullptr };
-  void timer_callback();
 };
 
 }  // namespace audio_service
