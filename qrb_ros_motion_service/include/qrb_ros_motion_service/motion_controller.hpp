@@ -9,7 +9,7 @@
 #include "rclcpp/rclcpp.hpp"
 
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
-// #include "qrb_ros_motion_service/motion_node/status_monitor.hpp"
+#include "qrb_ros_motion_service/motion_node/status_monitor.hpp"
 #include "qrb_ros_motion_service/motion_node/odom_subscriber.hpp"
 #include "qrb_ros_motion_service/motion_node/tf_subscriber.hpp"
 #include "qrb_ros_motion_service/motion_node/path_publisher.hpp"
@@ -43,7 +43,7 @@ private:
   std::shared_ptr<MotionServiceProxy> motion_service_proxy_{ nullptr };
   std::shared_ptr<TFSubscriber> tf_subscriber_{ nullptr };
   std::shared_ptr<OdomSubscriber> odom_subscriber_{ nullptr };
-  // std::shared_ptr<StatusMonitor> status_monitor_subscriber_{ nullptr };
+  std::shared_ptr<StatusMonitorSubscriber> status_monitor_subscriber_{ nullptr };
   std::shared_ptr<PathPublisher> path_publisher_{ nullptr };
   std::shared_ptr<MotionPublisher> motion_publisher_{ nullptr };
   // std::shared_ptr<SimulationSubPub> simulation_sub_pub_{ nullptr };

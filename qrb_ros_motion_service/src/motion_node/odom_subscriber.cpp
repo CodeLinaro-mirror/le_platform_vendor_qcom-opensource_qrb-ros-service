@@ -43,7 +43,7 @@ void OdomSubscriber::create_odom_subscriber()
 
 void OdomSubscriber::odom_subscriber_callback(const nav_msgs::msg::Odometry::SharedPtr msg)
 {
-  RCLCPP_INFO(logger_, "odom_subscriber_callback");
+  // RCLCPP_INFO(logger_, "odom_subscriber_callback");
   geometry_msgs::msg::Pose pose = msg->pose.pose;
   if (motion_service_proxy_ != nullptr) {
     motion_service_proxy_->update_pose(pose);

@@ -18,7 +18,7 @@ StatusMonitorSubscriber::StatusMonitorSubscriber(std::shared_ptr<rclcpp::Node> n
   RCLCPP_INFO(logger_, "create");
   node_handler_ = node_handler;
   motion_service_proxy_ = service_proxy;
-  create_subscriber();
+  create_status_subscriber();
 }
 
 StatusMonitorSubscriber::~StatusMonitorSubscriber()
@@ -26,9 +26,9 @@ StatusMonitorSubscriber::~StatusMonitorSubscriber()
   RCLCPP_INFO(logger_, "destroy");
 }
 
-void StatusMonitorSubscriber::create_subscriber()
+void StatusMonitorSubscriber::create_status_subscriber()
 {
-  RCLCPP_INFO(logger_, "create_subscriber");
+  RCLCPP_INFO(logger_, "create_status_subscriber");
   if (node_handler_ != nullptr) {
     auto charing_sub = node_handler_->create_subscription<qrb_ros_robot_base_msgs::msg::ChargerCmd>(
         "charger_cmd", rclcpp::SystemDefaultsQoS(),
@@ -41,6 +41,12 @@ void StatusMonitorSubscriber::create_subscriber()
         std::bind(&StatusMonitorSubscriber::battery_subscriber_callback, this, _1));
     sub_ptr_.push_back(battery_sub);
     RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", battery_sub->get_topic_name());
+
+    auto amr_status_sub = node_handler_->create_subscription<qrb_ros_amr_msgs::msg::AMRStatus>(
+        "amr_status", rclcpp::SystemDefaultsQoS(),
+        std::bind(&StatusMonitorSubscriber::amr_status_subscriber_callback, this, _1));
+    sub_ptr_.push_back(amr_status_sub);
+    RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", amr_status_sub->get_topic_name());
   }
 }
 
@@ -78,6 +84,30 @@ void StatusMonitorSubscriber::battery_subscriber_callback(
 
   if (motion_service_proxy_ != nullptr) {
     motion_service_proxy_->update_low_power_status(low_power_status);
+  }
+}
+
+void StatusMonitorSubscriber::amr_status_subscriber_callback(
+  const qrb_ros_amr_msgs::msg::AMRStatus::SharedPtr msg)
+{
+  RCLCPP_INFO(logger_, "amr_status_subscriber_callback");
+  int status_id = msg->status_change_id;
+  // TODO
+  if (status_id != 5) {
+    return;
+  }
+
+  bool amr_status = false;
+  int state = msg->current_state;
+  if (state == ON_AE || state == ON_FOLLOW_PATH || state == FOLLOW_PATH_WAIT || state == ON_P2PNAV
+    || state == ON_ME || state == ME_DONE) {
+    amr_status = true;
+  } else {
+    amr_status = false;
+  }
+
+  if (motion_service_proxy_ != nullptr) {
+    motion_service_proxy_->update_navigation_status(amr_status);
   }
 }
 
