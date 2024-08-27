@@ -44,8 +44,8 @@ private:
 
   void handle_accepted(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle);
 
-  bool can_remove_goal_handle(std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list,
-                              const std::shared_ptr<GoalHandleQRCodeCase> goal_handle);
+  bool remove_goal_handle(std::vector<std::shared_ptr<GoalHandleQRCodeCase>>& goal_handle_list,
+                          const std::shared_ptr<GoalHandleQRCodeCase> goal_handle);
 
   void execute_stream_detect(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle);
   void execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle);
@@ -53,7 +53,7 @@ private:
 
   void create_image_sub(const std::string& source, const std::string& name, ImageCallback cb);
 
-  bool is_camera_working(const uint8_t camera_id);
+  bool is_case_working(const std::string& name);
 
   void remove_file_handler();
 

@@ -26,7 +26,9 @@ private:
                            const std::shared_ptr<VisionTask::Request> request,
                            const std::shared_ptr<VisionTask::Response> response);
 
-  void send_task_result(const std::string& topic_name, const std::string& error_info, bool success);
+  void send_task_result(const std::vector<std::string>& topic_name,
+                        const std::vector<std::string>& node_name, const std::string& error_info,
+                        bool success);
 
   bool send_pipeline_request(int action, int pipeline_id,
                              const std::vector<qrb::vision_manager::ComponentInfo>& infos,

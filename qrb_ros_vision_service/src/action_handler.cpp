@@ -38,17 +38,26 @@ ActionHandler::~ActionHandler()
   }
 }
 
-bool ActionHandler::can_remove_goal_handle(
-    std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list,
+bool ActionHandler::remove_goal_handle(
+    std::vector<std::shared_ptr<GoalHandleQRCodeCase>>& goal_handle_list,
     const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
 {
   auto it = std::find(goal_handle_list.begin(), goal_handle_list.end(), goal_handle);
-  return it != goal_handle_list.end();
+  if (it != goal_handle_list.end()) {
+    if (goal_handle_list.size() == 1) {
+      // can stop the case
+      request_manager_->execute_qr_case(QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT,
+                                        goal_handle->get_goal()->camera_id);
+    } else {
+      goal_handle_list.erase(it);
+    }
+    return true;
+  }
+  return false;
 }
 
-bool ActionHandler::is_camera_working(const uint8_t camera_id)
+bool ActionHandler::is_case_working(const std::string& name)
 {
-  std::string name = "camera-" + std::to_string(camera_id);
   return goal_handle_map_.find(name) != goal_handle_map_.end();
 }
 
@@ -69,7 +78,8 @@ rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::Goal
                                                        std::shared_ptr<const QRCodeCase::Goal> goal)
 {
   std::unique_lock<std::mutex> lock(mtx_);
-  if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE) {
+  if (goal->action_id == QRCodeCase::Goal::REGISTER_CAMERA_QR_DETECT ||
+      goal->action_id == QRCodeCase::Goal::REGISTER_TOPIC_QR_DETECT) {
     // qr stream case
     RCLCPP_INFO(node_handler_->get_logger(), "receive start stream action goal");
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
@@ -80,9 +90,11 @@ rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::Goal
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
   }
 
-  if ((goal->action_id == QRCodeCase::Goal::STOP_STREAM_CASE &&
-       is_camera_working(goal->camera_id)) ||
-      goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE) {
+  if ((goal->action_id == QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT &&
+       is_case_working("camera-" + std::to_string(goal->camera_id))) ||
+      goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE ||
+      (goal->action_id == QRCodeCase::Goal::UNREGISTER_TOPIC_QR_DETECT &&
+       is_case_working(goal->topic_name))) {
     RCLCPP_INFO(node_handler_->get_logger(), "receive stop goal, %d", goal->action_id);
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
   }
@@ -97,17 +109,11 @@ ActionHandler::handle_cancel(const std::shared_ptr<GoalHandleQRCodeCase> goal_ha
 {
   RCLCPP_INFO(node_handler_->get_logger(), "receive cancel goal");
   const auto goal = goal_handle->get_goal();
-  if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE &&
-      is_camera_working(goal->camera_id)) {
+  if (goal->action_id == QRCodeCase::Goal::REGISTER_CAMERA_QR_DETECT &&
+      is_case_working("camera-" + std::to_string(goal->camera_id))) {
     RCLCPP_INFO(node_handler_->get_logger(), "receive cancel stream goal");
-    std::string name = "camera-" + std::to_string(goal->camera_id);
-    auto it = goal_handle_map_.find(name);
-    if (can_remove_goal_handle(it->second, goal_handle)) {
-      // can search the handle in list
-      if (it->second.size() == 1) {
-        // stop the whole case
-        request_manager_->execute_qr_case(QRCodeCase::Goal::STOP_STREAM_CASE, goal->camera_id);
-      }
+    auto it = goal_handle_map_.find("camera-" + std::to_string(goal->camera_id));
+    if (remove_goal_handle(it->second, goal_handle)) {
       return rclcpp_action::CancelResponse::ACCEPT;
     }
   }
@@ -115,6 +121,15 @@ ActionHandler::handle_cancel(const std::shared_ptr<GoalHandleQRCodeCase> goal_ha
     RCLCPP_INFO(node_handler_->get_logger(), "receive cancel file goal");
     request_manager_->execute_qr_case(QRCodeCase::Goal::STOP_FILE_CASE, 0);
     return rclcpp_action::CancelResponse::ACCEPT;
+  }
+  if (goal->action_id == QRCodeCase::Goal::REGISTER_TOPIC_QR_DETECT &&
+      is_case_working(goal->topic_name)) {
+    RCLCPP_INFO(node_handler_->get_logger(), "receive cancel topic detect goal");
+    std::string name = goal->topic_name;
+    auto it = goal_handle_map_.find(name);
+    if (remove_goal_handle(it->second, goal_handle)) {
+      return rclcpp_action::CancelResponse::ACCEPT;
+    }
   }
   RCLCPP_INFO(node_handler_->get_logger(), "receive cancel goal but dont executed");
   return rclcpp_action::CancelResponse::REJECT;
@@ -125,23 +140,33 @@ void ActionHandler::handle_accepted(const std::shared_ptr<GoalHandleQRCodeCase> 
   using namespace std::placeholders;
   RCLCPP_INFO(node_handler_->get_logger(), "Executing action goal");
   const auto goal = goal_handle->get_goal();
-  if (goal->action_id == QRCodeCase::Goal::START_STREAM_CASE) {
+  if (goal->action_id == QRCodeCase::Goal::REGISTER_CAMERA_QR_DETECT) {
     std::string name = "camera-" + std::to_string(goal->camera_id);
-    if (!is_camera_working(goal->camera_id)) {
-      // camera is not work now
-      std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list;
-      goal_handle_list.push_back(goal_handle);
-      goal_handle_map_.insert(std::make_pair(name, goal_handle_list));
-      std::thread{ std::bind(&ActionHandler::execute_stream_detect, this, _1), goal_handle }
-          .detach();
+    auto it = goal_handle_map_.find(name);
+    if (it != goal_handle_map_.end()) {
+      it->second.push_back(goal_handle);
       return;
     }
+    std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list;
+    goal_handle_list.push_back(goal_handle);
+    goal_handle_map_.insert(std::make_pair(name, goal_handle_list));
+    std::thread{ std::bind(&ActionHandler::execute_stream_detect, this, _1), goal_handle }.detach();
+  } else if (goal->action_id == QRCodeCase::Goal::REGISTER_TOPIC_QR_DETECT) {
+    std::string name = goal->topic_name;
     auto it = goal_handle_map_.find(name);
-    it->second.push_back(goal_handle);
+    if (it != goal_handle_map_.end()) {
+      it->second.push_back(goal_handle);
+      return;
+    }
+    std::vector<std::shared_ptr<GoalHandleQRCodeCase>> goal_handle_list;
+    goal_handle_list.push_back(goal_handle);
+    goal_handle_map_.insert(std::make_pair(name, goal_handle_list));
+    request_manager_->execute_qr_case(goal->action_id, goal->topic_name);
   } else if (goal->action_id == QRCodeCase::Goal::START_FILE_CASE) {
     std::thread{ std::bind(&ActionHandler::execute_file_detect, this, _1), goal_handle }.detach();
-  } else if (goal->action_id == QRCodeCase::Goal::STOP_STREAM_CASE ||
-             goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE) {
+  } else if (goal->action_id == QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT ||
+             goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE ||
+             goal->action_id == QRCodeCase::Goal::UNREGISTER_TOPIC_QR_DETECT) {
     execute_stop_detect(goal_handle);
   }
 }
