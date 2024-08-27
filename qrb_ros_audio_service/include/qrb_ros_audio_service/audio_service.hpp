@@ -7,7 +7,6 @@
 #include <rclcpp/rclcpp.hpp>
 #include <rmw/types.h>
 
-#include "qrb_audio_manager/audio_manager.hpp"
 #include "qrb_ros_audio_service_msgs/srv/audio_request.hpp"
 
 using AudioService = qrb_ros_audio_service_msgs::srv::AudioRequest;

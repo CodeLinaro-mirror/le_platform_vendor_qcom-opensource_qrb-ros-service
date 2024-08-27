@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: BSD-3-Clause-Clear
 
 #include <cstdint>
-#include <ios>
 
 #include "qrb_ros_audio_service/audio_service.hpp"
-#include "rclcpp/parameter_value.hpp"
+#include "qrb_audio_manager/audio_manager.hpp"
 
 using namespace std::placeholders;
 
@@ -63,15 +62,16 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
   std::string play_mode = "normal";
   uint32_t stream_handle_by_create = 0;
   std::vector<std::string> buildin_sound_name = {};
+  auto buildin_sound_count = 0;
 
   auto am = AudioManager::getInstance();
 
   switch (static_cast<int>(audio_manager_cmd_name[command])) {
     case static_cast<int>(AudioManagerCommand::PLAY):
-      play_mode = "oneshot";
+      play_mode = "one-touch";
       type = "playback";
     case static_cast<int>(AudioManagerCommand::CREATE):
-      if ((type == "playback") || (play_mode == "oneshot")) {
+      if ((type == "playback") || (play_mode == "one-touch")) {
         RCLCPP_INFO(this->get_logger(),
             "source %s coding_format %s volume %d play_mode %s repate %d", source.c_str(),
             coding_format.c_str(), volume, play_mode.c_str(), repeat);
@@ -116,12 +116,13 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
       ret = am->release_stream(stream_handle_req);
       break;
     case static_cast<int>(AudioManagerCommand::GETBUILDINSOUND):
-      for (const auto & pair : am->get_buildin_sounds()) {
+      for (const auto & pair : am->get_buildin_sounds())
         buildin_sound_name.push_back(pair.first);
-      }
-      response->buildin_sound_name.resize(buildin_sound_name.size());
-      for (std::size_t i = 0; i < buildin_sound_name.size(); ++i) {
-        response->buildin_sound_name[i] = buildin_sound_name[i];
+      if ((buildin_sound_count = buildin_sound_name.size()) > 0) {
+        response->buildin_sound_name.resize(buildin_sound_count);
+        for (std::size_t i = 0; i < buildin_sound_name.size(); ++i)
+          response->buildin_sound_name[i] = buildin_sound_name[i];
+        ret = true;
       }
       break;
     default:
