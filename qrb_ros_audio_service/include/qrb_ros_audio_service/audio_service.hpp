@@ -28,6 +28,7 @@ private:
   void service_callback(const std::shared_ptr<rmw_request_id_t> request_header,
       const std::shared_ptr<AudioService::Request> request,
       std::shared_ptr<AudioService::Response> response);
+  void shutdown_callback();
 };
 
 }  // namespace audio_service

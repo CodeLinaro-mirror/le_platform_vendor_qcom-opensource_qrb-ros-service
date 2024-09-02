@@ -21,6 +21,7 @@ def generate_launch_description():
             ComposableNode(
                 package='qrb_ros_audio_service',
                 plugin='qrb_ros::audio_service::AudioCommonClient',
+                parameters=[{'use_async': False}],
                 extra_arguments=[{'use_intra_process_comms': True}],
             ),
         ]

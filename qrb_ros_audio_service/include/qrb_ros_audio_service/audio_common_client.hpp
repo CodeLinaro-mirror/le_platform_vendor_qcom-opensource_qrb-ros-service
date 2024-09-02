@@ -31,11 +31,16 @@ public:
   rclcpp_action::Client<AudioCommonAction>::SharedPtr record_client_;
   rclcpp_action::Client<AudioCommonAction>::SendGoalOptions send_goal_options;
   explicit AudioCommonClient(const rclcpp::NodeOptions & options);
-  static bool stream_cb(const struct StreamConfigs & stream_configs,
+  rclcpp_action::ClientGoalHandle<AudioCommonAction>::WrappedResult send_and_wait(
+      rclcpp_action::Client<AudioCommonAction>::SharedPtr client,
+      std::shared_ptr<qrb_ros_audio_common_msgs::action::AudioCommon_Goal_<std::allocator<void>>>
+          msg);
+  static bool stream_cb(const void * const payload,
       StreamCommand cmd,
-      uint64_t audio_comm_handle);
+      uint32_t & audio_comm_handle);
 
 private:
+  bool use_async_{ true };
   rclcpp::CallbackGroup::SharedPtr playback_callback_group_{ nullptr };
   rclcpp::CallbackGroup::SharedPtr record_callback_group_{ nullptr };
   void goal_response_callback(const GoalHandleAudioCommonAction::SharedPtr & goal_handle);
