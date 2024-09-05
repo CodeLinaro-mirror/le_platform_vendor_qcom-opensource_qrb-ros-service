@@ -6,30 +6,27 @@
 #ifndef NAVIGATION_CONTROLLER_HPP_
 #define NAVIGATION_CONTROLLER_HPP_
 
-#include <string.h>
-#include <mutex>
-#include "action/navigation_action_server.hpp"
 #include "action/follow_path_action_server.hpp"
+#include "action/navigation_action_server.hpp"
 #include "action/qti_follow_path_action_server.hpp"
-#include "service/virtual_path_service_server.hpp"
-#include "service/navigation_path_service_server.hpp"
 #include "service/marking_system_service_server.hpp"
+#include "service/navigation_path_service_server.hpp"
+#include "service/virtual_path_service_server.hpp"
 #include "topic/exception_subscriber.hpp"
-#include "topic/tf_subscriber.hpp"
 #include "topic/odom_subscriber.hpp"
 #include "topic/path_publisher.hpp"
+#include "topic/tf_subscriber.hpp"
 #include "topic/twist_publisher.hpp"
+#include <mutex>
+#include <string.h>
 
-namespace qrb_ros
-{
-namespace navigation
-{
+namespace qrb_ros {
+namespace navigation {
 /**
  * @class navigation_controller::NavigationController
  * @desc The NavigationController create nodes to control the Navigation.
  */
-class NavigationController : public rclcpp::Node
-{
+class NavigationController : public rclcpp::Node {
 public:
   std::shared_ptr<rclcpp::executors::MultiThreadedExecutor> executor_;
 
@@ -63,9 +60,9 @@ private:
   std::shared_ptr<VirtualPathServiceServer> virtual_path_service_server_;
   std::shared_ptr<NavigationPathServiceServer> navigation_path_service_server_;
 
-  rclcpp::Logger logger_{ rclcpp::get_logger("navigation_controller") };
+  rclcpp::Logger logger_{rclcpp::get_logger("navigation_controller")};
 };
 
-}  // namespace navigation
-}  // namespace qrb_ros
-#endif  // NAVIGATION_CONTROLLER_HPP_
+} // namespace navigation
+} // namespace qrb_ros
+#endif // NAVIGATION_CONTROLLER_HPP_

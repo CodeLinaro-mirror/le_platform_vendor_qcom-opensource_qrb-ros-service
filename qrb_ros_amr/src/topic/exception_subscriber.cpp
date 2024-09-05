@@ -6,7 +6,6 @@
 #include "rclcpp/rclcpp.hpp"
 #include "exception_subscriber.hpp"
 #include "amr_manager.hpp"
-#include "qrb_ros_amr_msgs/msg/exception.hpp"
 
 namespace qrb_ros
 {
@@ -28,20 +27,55 @@ ExceptionSubscriber::~ExceptionSubscriber()
 void ExceptionSubscriber::init_subscription()
 {
   using namespace std::placeholders;
-  sub_ = create_subscription<qrb_ros_amr_msgs::msg::Exception>(
-    "exception", 10, std::bind(&ExceptionSubscriber::subscriber_callback, this, _1));
+  sub_ = create_subscription<qrb_ros_robot_base_msgs::msg::Error>(
+    "robot_base_error", 10, std::bind(&ExceptionSubscriber::subscriber_callback, this, _1));
 }
 
-void ExceptionSubscriber::subscriber_callback(const qrb_ros_amr_msgs::msg::Exception::SharedPtr msg)
+void ExceptionSubscriber::subscriber_callback(const qrb_ros_robot_base_msgs::msg::Error::SharedPtr msg)
 {
   int message;
-  if(msg->amr_exception) {
+  uint8_t error = msg->type;
+
+  if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_WATCHDOG) {
     message = Message::AMR_EXCEPTION;
-  } else {
+    RCLCPP_ERROR(logger_, "Receive WATCHDOG error");
+  } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_MOTOR) {
+    message = Message::AMR_EXCEPTION;
+    RCLCPP_ERROR(logger_, "Receive MOTOR error");
+  } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_OTHER) {
+    RCLCPP_ERROR(logger_, "Receive OTHER error");
+    return;
+  } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_CHARGER) {
+    RCLCPP_ERROR(logger_, "Receive CHARGER error");
+    return;
+  } {
+    RCLCPP_ERROR(logger_, "Receive message = %d", error);
     message = Message::AMR_NORMAL;
   }
-  int error_code = msg->error_code;
-  amr_manager_->process_event(message, error_code);
+  //amr_manager_->process_event(message, error);
+}
+
+void ExceptionSubscriber::handle_debug_msg(uint8_t error)
+{
+  int message;
+
+  if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_WATCHDOG) {
+    message = Message::AMR_EXCEPTION;
+    RCLCPP_ERROR(logger_, "Receive WATCHDOG error");
+  } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_MOTOR) {
+    message = Message::AMR_EXCEPTION;
+    RCLCPP_ERROR(logger_, "Receive MOTOR error");
+  } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_OTHER) {
+    RCLCPP_ERROR(logger_, "Receive OTHER error");
+    return;
+  } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_CHARGER) {
+    RCLCPP_ERROR(logger_, "Receive CHARGER error");
+    return;
+  } {
+    RCLCPP_ERROR(logger_, "Receive message = %d", error);
+    message = Message::AMR_NORMAL;
+  }
+  amr_manager_->process_event(message, error);
 }
 }  // namespace amr
 }  // namespace qrb_ros

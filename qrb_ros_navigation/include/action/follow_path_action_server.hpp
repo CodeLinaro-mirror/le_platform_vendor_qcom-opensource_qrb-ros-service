@@ -13,37 +13,35 @@ using namespace qrb::navigation_manager;
 
 using FollowPathSubCmd = qrb_ros_amr_msgs::srv::SubCmd;
 
-namespace qrb_ros
-{
-namespace navigation
-{
+namespace qrb_ros {
+namespace navigation {
 
-class FollowPathActionServer : public rclcpp::Node
-{
+class FollowPathActionServer : public rclcpp::Node {
 public:
-  FollowPathActionServer(std::shared_ptr<NavigationService> & service);
+  FollowPathActionServer(std::shared_ptr<NavigationService> &service);
 
   ~FollowPathActionServer();
 
-  void update_current_pose(PoseStamped& pose);
+  void update_current_pose(PoseStamped &pose);
 
 private:
   void init_server();
 
-  rclcpp_action::GoalResponse handle_goal(const rclcpp_action::GoalUUID& uuid,
-                                          std::shared_ptr<const FollowPath::Goal> goal);
+  rclcpp_action::GoalResponse
+  handle_goal(const rclcpp_action::GoalUUID &uuid,
+              std::shared_ptr<const FollowPath::Goal> goal);
 
-  rclcpp_action::CancelResponse handle_cancel(const std::shared_ptr<GoalHandleFollow> goal_handle);
+  rclcpp_action::CancelResponse
+  handle_cancel(const std::shared_ptr<GoalHandleFollow> goal_handle);
 
   void handle_accepted(const std::shared_ptr<GoalHandleFollow> goal_handle);
 
-  bool is_pose_changed(PoseStamped& pose);
+  bool is_pose_changed(PoseStamped &pose);
 
   void receive_navigation_callback(uint64_t request_id, bool result);
 
-  void receive_request(
-    const std::shared_ptr<FollowPathSubCmd::Request> request,
-    std::shared_ptr<FollowPathSubCmd::Response> response);
+  void receive_request(const std::shared_ptr<FollowPathSubCmd::Request> request,
+                       std::shared_ptr<FollowPathSubCmd::Response> response);
 
   std::shared_ptr<NavigationService> navigation_service_;
   rclcpp_action::Server<FollowPath>::SharedPtr action_server_ptr_;
@@ -55,9 +53,9 @@ private:
   std::map<rclcpp_action::GoalUUID, uint64_t> request_id_map_;
   std::map<uint64_t, std::shared_ptr<GoalHandleFollow>> handle_map_;
 
-  rclcpp::Logger logger_{ rclcpp::get_logger("foolow_path_action_server") };
+  rclcpp::Logger logger_{rclcpp::get_logger("foolow_path_action_server")};
 };
 
-}  // namespace navigation
-}  // namespace qrb_ros
-#endif  // FOLLOW_PATH_ACTION_SERVER_NODE_HPP_
+} // namespace navigation
+} // namespace qrb_ros
+#endif // FOLLOW_PATH_ACTION_SERVER_NODE_HPP_

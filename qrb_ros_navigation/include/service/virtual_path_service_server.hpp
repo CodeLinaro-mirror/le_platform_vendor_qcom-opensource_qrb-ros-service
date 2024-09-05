@@ -10,36 +10,32 @@
 
 using namespace qrb::navigation_manager;
 
-namespace qrb_ros
-{
-namespace navigation
-{
+namespace qrb_ros {
+namespace navigation {
 
 /**
  * @class navigation_controller::VirtualPathServiceServer
  * @desc The VirtualPathServiceServer create service server to receive requests
  * from amr_daemon.
  */
-class VirtualPathServiceServer : public rclcpp::Node
-{
+class VirtualPathServiceServer : public rclcpp::Node {
 public:
-  VirtualPathServiceServer(
-    std::shared_ptr<NavigationService>& service
-  );
+  VirtualPathServiceServer(std::shared_ptr<NavigationService> &service);
 
   ~VirtualPathServiceServer();
 
 private:
   void init_server();
 
-  void receive_request(const std::shared_ptr<VirtualPathService::Request> request,
-                       std::shared_ptr<VirtualPathService::Response> response);
+  void
+  receive_request(const std::shared_ptr<VirtualPathService::Request> request,
+                  std::shared_ptr<VirtualPathService::Response> response);
 
   std::shared_ptr<rclcpp::Service<VirtualPathService>> service_;
   std::shared_ptr<NavigationService> navigation_service_;
-  rclcpp::Logger logger_{ rclcpp::get_logger("virtual_path_service_server") };
+  rclcpp::Logger logger_{rclcpp::get_logger("virtual_path_service_server")};
 };
 
-}  // namespace navigation
-}  // namespace qrb_ros
-#endif//VIRTUAL_PATH_SERVICE_SERVER_HPP_
+} // namespace navigation
+} // namespace qrb_ros
+#endif // VIRTUAL_PATH_SERVICE_SERVER_HPP_
