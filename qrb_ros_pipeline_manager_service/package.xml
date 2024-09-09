@@ -15,7 +15,7 @@
   <exec_depend>rclcpp_components</exec_depend>
 
   <depend>std_srvs</depend>
-  <depend>qrb_ros_pms_interface</depend>
+  <depend>qrb_ros_pipeline_manager_msgs</depend>
   <depend>ament_index_cpp</depend> 
  
   <export>

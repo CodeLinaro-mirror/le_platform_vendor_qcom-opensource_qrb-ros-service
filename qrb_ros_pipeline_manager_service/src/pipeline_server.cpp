@@ -22,7 +22,7 @@ PipelineServer::PipelineServer() : Node(NODE_NAME), pipeline_num(0) {
   rclcpp::SubscriptionOptions sub_options;
 
   sub_options.callback_group = callback_group_;
-  service_ = this->create_service<qrb_ros_pms_interface::srv::Pipeline>(
+  service_ = this->create_service<qrb_ros_pipeline_manager_msgs::srv::Pipeline>(
       SERVICE_NAME,
       std::bind(&PipelineServer::handle_service, this, std::placeholders::_1,
                 std::placeholders::_2),
@@ -30,9 +30,9 @@ PipelineServer::PipelineServer() : Node(NODE_NAME), pipeline_num(0) {
 }
 
 void PipelineServer::handle_service(
-    const std::shared_ptr<qrb_ros_pms_interface::srv::Pipeline::Request>
+    const std::shared_ptr<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Request>
         request,
-    std::shared_ptr<qrb_ros_pms_interface::srv::Pipeline::Response> response) {
+    std::shared_ptr<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Response> response) {
   switch (request->action) {
   case ACTION_CREATE: {
     response->pipeline_id = create_container();
@@ -117,7 +117,7 @@ bool PipelineServer::destroy_container(int pipeline_id) {
 
 bool PipelineServer::load_node_to_container(
     PipelineContainer &target_container,
-    const std::shared_ptr<qrb_ros_pms_interface::srv::Pipeline::Request>
+    const std::shared_ptr<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Request>
         request) {
   std::string container_load_service =
       "/container_" + std::to_string(target_container.pipeline_id) +
