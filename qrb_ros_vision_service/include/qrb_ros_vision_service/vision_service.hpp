@@ -5,7 +5,7 @@
 #ifndef QRB_ROS_VISION_SERVICE__VISION_SERVICE_HPP__
 #define QRB_ROS_VISION_SERVICE__VISION_SERVICE_HPP__
 
-#include "qrb_ros_pms_interface/srv/pipeline.hpp"
+#include "qrb_ros_pipeline_manager_msgs/srv/pipeline.hpp"
 #include "qrb_ros_vision_service/action_handler.hpp"
 #include "qrb_ros_vision_service_msgs/srv/vision_task.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -15,7 +15,7 @@ namespace qrb_ros::vision_service
 class VisionService
 {
   using VisionTask = qrb_ros_vision_service_msgs::srv::VisionTask;
-  using Pipeline = qrb_ros_pms_interface::srv::Pipeline;
+  using Pipeline = qrb_ros_pipeline_manager_msgs::srv::Pipeline;
 
 public:
   explicit VisionService();

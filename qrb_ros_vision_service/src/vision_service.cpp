@@ -114,7 +114,7 @@ bool VisionService::send_pipeline_request(int action, int pipeline_id,
   request->pipeline_id = pipeline_id;
   if (action != 0 && action != 1) {
     // load or unload node
-    qrb_ros_pms_interface::msg::NodeInfo info;
+    qrb_ros_pipeline_manager_msgs::msg::NodeInfo info;
     for (auto it = infos.begin(); it != infos.end(); it++) {
       RCLCPP_INFO(node_->get_logger(), "name: %s", (*it).node_name.c_str());
       info.node_name = (*it).node_name;
