@@ -26,7 +26,7 @@ VisionService::VisionService()
   request_manager_->register_pipeline_request_callback(
       std::bind(&VisionService::send_pipeline_request, this, _1, _2, _3, _4, _5, _6));
   request_manager_->register_task_result_callback(
-      std::bind(&VisionService::send_task_result, this, _1, _2, _3));
+      std::bind(&VisionService::send_task_result, this, _1, _2, _3, _4));
 }
 
 void VisionService::run()
@@ -122,11 +122,11 @@ bool VisionService::send_pipeline_request(int action, int pipeline_id,
       info.plugin_name = (*it).plugin_name;
       if ((*it).pub_topic_name.size() != 0) {
         info.pub_topic_name = (*it).pub_topic_name[0];
-		RCLCPP_DEBUG(node_->get_logger(), "pub_topic_name: %s", info.pub_topic_name.c_str());
+        RCLCPP_DEBUG(node_->get_logger(), "pub_topic_name: %s", info.pub_topic_name.c_str());
       }
       if ((*it).sub_topic_name.size() != 0) {
         info.sub_topic_name = (*it).sub_topic_name[0];
-		RCLCPP_DEBUG(node_->get_logger(), "sub_topic_name: %s", info.sub_topic_name.c_str());
+        RCLCPP_DEBUG(node_->get_logger(), "sub_topic_name: %s", info.sub_topic_name.c_str());
       }
       parse_parameter((*it).parameters, info.parameters);
       request->nodes_info.push_back(info);
@@ -143,20 +143,23 @@ bool VisionService::send_pipeline_request(int action, int pipeline_id,
   }
   auto result = future.get();
   if (result->success) {
-    response_->node_name = result->node_name;
     output_topic = result->output_topic_name;
     pipeline = result->pipeline_id;
   }
   return result->success;
 }
 
-void VisionService::send_task_result(const std::string& topic_name, const std::string& error_info,
-                                     bool success)
+void VisionService::send_task_result(const std::vector<std::string>& topic_name,
+                                     const std::vector<std::string>& node_name,
+                                     const std::string& error_info, bool success)
 {
   RCLCPP_INFO(node_->get_logger(), "send task result call");
   response_->success = success;
+  response_->node_name.resize(node_name.size());
+  std::copy(node_name.begin(), node_name.end(), response_->node_name.begin());
+  response_->output_topic_name.resize(topic_name.size());
+  std::copy(topic_name.begin(), topic_name.end(), response_->output_topic_name.begin());
   response_->err_info = error_info;
-  response_->output_topic_name = topic_name;
   cv.notify_one();
   return;
 }

@@ -43,14 +43,14 @@ rclcpp_components_register_nodes(${PROJECT_NAME}_imu_fusion
   qrb_ros::sensor_service::ImuFusion
 )
 
-ament_auto_add_library(${PROJECT_NAME}_odom_fusion SHARED
-  src/odom_fusion.cpp
+ament_auto_add_library(${PROJECT_NAME}_localization_fusion SHARED
+  src/localization_fusion.cpp
 )
-target_link_libraries(${PROJECT_NAME}_odom_fusion
+target_link_libraries(${PROJECT_NAME}_localization_fusion
   ${robot_localization_LIBRARIES}
 )
-rclcpp_components_register_nodes(${PROJECT_NAME}_odom_fusion
-  qrb_ros::sensor_service::OdomFusion
+rclcpp_components_register_nodes(${PROJECT_NAME}_localization_fusion
+  qrb_ros::sensor_service::LocalizationFusion
 )
 
 ament_auto_add_library(${PROJECT_NAME}_rollover_detect SHARED

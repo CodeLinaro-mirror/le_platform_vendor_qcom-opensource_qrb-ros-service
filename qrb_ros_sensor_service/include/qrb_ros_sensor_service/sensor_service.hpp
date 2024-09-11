@@ -26,12 +26,15 @@ private:
 
   void task_service_callback(const SensorTask::Request::SharedPtr request,
       SensorTask::Response::SharedPtr response);
-  bool load_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
-  bool unload_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
+  bool register_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
+  bool unregister_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
 
   rclcpp::executors::MultiThreadedExecutor::SharedPtr executor_;
   std::map<uint32_t, rclcpp::Node::SharedPtr> components_;
   std::shared_ptr<std::thread> executor_thread_;
+
+  std::map<uint32_t, int> task_use_count_;
+  std::mutex use_count_lock_;
 };
 
 }  // namespace qrb_ros::sensor_service
