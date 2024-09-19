@@ -6,22 +6,21 @@
 #ifndef NAVIGATION_EXCEPTION_SUBSCRIBER_NODE_HPP_
 #define NAVIGATION_EXCEPTION_SUBSCRIBER_NODE_HPP_
 
-#include <sensor_msgs/msg/laser_scan.hpp>
 #include "navigation_service/navigation_service.hpp"
+#include <sensor_msgs/msg/laser_scan.hpp>
 
 using namespace qrb::navigation_manager;
 
-namespace qrb_ros
-{
-namespace navigation
-{
+namespace qrb_ros {
+namespace navigation {
+enum class EmergencyType {
+  ENTER = 0,
+  EXIT = 1,
+};
 
-class ExceptionSubscriber : public rclcpp::Node
-{
+class ExceptionSubscriber : public rclcpp::Node {
 public:
-  ExceptionSubscriber(
-    std::shared_ptr<NavigationService> & service
-  );
+  ExceptionSubscriber(std::shared_ptr<NavigationService> &service);
 
   ~ExceptionSubscriber();
 
@@ -36,9 +35,9 @@ private:
   std::shared_ptr<NavigationService> navigation_service_;
   bool emergency_braking_;
 
-  rclcpp::Logger logger_{ rclcpp::get_logger("exception_subscriber") };
+  rclcpp::Logger logger_{rclcpp::get_logger("exception_subscriber")};
 };
 
-}  // namespace navigation
-}  // namespace qrb_ros
-#endif  // NAVIGATION_EXCEPTION_SUBSCRIBER_NODE_HPP_
+} // namespace navigation
+} // namespace qrb_ros
+#endif // NAVIGATION_EXCEPTION_SUBSCRIBER_NODE_HPP_

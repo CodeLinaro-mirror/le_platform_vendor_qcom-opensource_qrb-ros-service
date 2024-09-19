@@ -21,6 +21,7 @@ find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(qrb_ros_amr_msgs REQUIRED)
 find_package(qrb_ros_navigation_msgs REQUIRED)
+find_package(qrb_ros_robot_base_msgs REQUIRED)
 find_package(message_filters REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(OpenCV REQUIRED)
@@ -74,6 +75,7 @@ ament_target_dependencies(qrb_ros_navigation
   "tf2_geometry_msgs"
   "qrb_ros_amr_msgs"
   "qrb_ros_navigation_msgs"
+  "qrb_ros_robot_base_msgs"
   "OpenCV"
   "rclcpp_lifecycle"
   "nav2_costmap_2d"

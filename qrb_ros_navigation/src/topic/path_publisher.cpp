@@ -5,13 +5,10 @@
 
 #include "path_publisher.hpp"
 
-namespace qrb_ros
-{
-namespace navigation
-{
-void PathPublisher::publish_global_path(
-  const std::vector<point_2d>& point_list, double& origin_x, double& origin_y)
-{
+namespace qrb_ros {
+namespace navigation {
+void PathPublisher::publish_global_path(const std::vector<point_2d> &point_list,
+                                        double &origin_x, double &origin_y) {
   RCLCPP_DEBUG(logger_, "origin_x = %f, origin_y = %f", origin_x, origin_y);
   nav_msgs::msg::Path path;
   geometry_msgs::msg::PoseStamped pose;
@@ -19,7 +16,7 @@ void PathPublisher::publish_global_path(
   std_msgs::msg::Header header;
   header.frame_id = "/map";
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   path.header = header;
   auto size = point_list.size();
   for (size_t i = 0; i < size; i++) {
@@ -31,15 +28,14 @@ void PathPublisher::publish_global_path(
   global_pub_->publish(path);
 }
 
-void PathPublisher::publish_real_path(const std::vector<point_2d>& point_list)
-{
+void PathPublisher::publish_real_path(const std::vector<point_2d> &point_list) {
   nav_msgs::msg::Path path;
   geometry_msgs::msg::PoseStamped pose;
   auto time = get_clock()->now();
   std_msgs::msg::Header header;
   header.frame_id = "/map";
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   path.header = header;
   auto size = point_list.size();
   for (size_t i = 0; i < size; i++) {
@@ -51,16 +47,15 @@ void PathPublisher::publish_real_path(const std::vector<point_2d>& point_list)
   real_pub_->publish(path);
 }
 
-void PathPublisher::publish_local_path(
-  const std::vector<point_2d>& point_list, double& origin_x, double& origin_y)
-{
+void PathPublisher::publish_local_path(const std::vector<point_2d> &point_list,
+                                       double &origin_x, double &origin_y) {
   nav_msgs::msg::Path path;
   geometry_msgs::msg::PoseStamped pose;
   auto time = get_clock()->now();
   std_msgs::msg::Header header;
   header.frame_id = "/map";
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   path.header = header;
   auto size = point_list.size();
   for (size_t i = 0; i < size; i++) {
@@ -73,15 +68,15 @@ void PathPublisher::publish_local_path(
 }
 
 void PathPublisher::publish_local_shape_path(
-  const std::vector<point_2d>& point_list, double& origin_x, double& origin_y)
-{
+    const std::vector<point_2d> &point_list, double &origin_x,
+    double &origin_y) {
   nav_msgs::msg::Path path;
   geometry_msgs::msg::PoseStamped pose;
   auto time = get_clock()->now();
   std_msgs::msg::Header header;
   header.frame_id = "/map";
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   path.header = header;
   auto size = point_list.size();
   for (size_t i = 0; i < size; i++) {
@@ -93,16 +88,15 @@ void PathPublisher::publish_local_shape_path(
   local_shape_pub_->publish(path);
 }
 
-void PathPublisher::publish_narrow_info(
-  std::vector<point_2d>& point_list, bool is_area)
-{
+void PathPublisher::publish_narrow_info(std::vector<point_2d> &point_list,
+                                        bool is_area) {
   nav_msgs::msg::Path path;
   geometry_msgs::msg::PoseStamped pose;
   auto time = get_clock()->now();
   std_msgs::msg::Header header;
   header.frame_id = "/map";
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   path.header = header;
   auto size = point_list.size();
   for (size_t i = 0; i < size; i++) {
@@ -118,35 +112,40 @@ void PathPublisher::publish_narrow_info(
   }
 }
 
-PathPublisher::PathPublisher(std::shared_ptr<NavigationService>& service)
- : Node("path_node"),
-   navigation_service_(service)
-{
+PathPublisher::PathPublisher(std::shared_ptr<NavigationService> &service)
+    : Node("path_node"), navigation_service_(service) {
   global_pub_ = create_publisher<nav_msgs::msg::Path>("global_path", 10);
   local_pub_ = create_publisher<nav_msgs::msg::Path>("local_path", 10);
-  local_shape_pub_ = create_publisher<nav_msgs::msg::Path>("local_shape_path", 10);
+  local_shape_pub_ =
+      create_publisher<nav_msgs::msg::Path>("local_shape_path", 10);
   narrow_pub_ = create_publisher<nav_msgs::msg::Path>("narrow_path", 10);
   area_pub_ = create_publisher<nav_msgs::msg::Path>("narrow_area", 10);
   real_pub_ = create_publisher<nav_msgs::msg::Path>("real_path", 10);
 
-  publish_real_path_cb_ = [&](std::vector<point_2d>& path) {
+  publish_real_path_cb_ = [&](std::vector<point_2d> &path) {
     publish_real_path(path);
   };
-  navigation_service_->register_publish_real_path_callback(publish_real_path_cb_);
+  navigation_service_->register_publish_real_path_callback(
+      publish_real_path_cb_);
 
-  publish_global_path_cb_ = [&](std::vector<point_2d>& path, double x, double y) {
-    publish_global_path(path, x, y);
-  };
-  navigation_service_->register_publish_global_path_callback(publish_global_path_cb_);
+  publish_global_path_cb_ = [&](std::vector<point_2d> &path, double x,
+                                double y) { publish_global_path(path, x, y); };
+  navigation_service_->register_publish_global_path_callback(
+      publish_global_path_cb_);
 
-  publish_local_path_cb_ = [&](std::vector<point_2d>& path, double x, double y) {
-    publish_local_path(path, x, y);
+  publish_local_path_cb_ = [&](std::vector<point_2d> &path, double x,
+                               double y) { publish_local_path(path, x, y); };
+  navigation_service_->register_publish_local_path_callback(
+      publish_local_path_cb_);
+
+  publish_local_shape_path_cb_ = [&](std::vector<point_2d> &path, double x,
+                                     double y) {
+    publish_local_shape_path(path, x, y);
   };
-  navigation_service_->register_publish_local_path_callback(publish_local_path_cb_);
+  navigation_service_->register_publish_local_shape_path_callback(
+      publish_local_shape_path_cb_);
 }
 
-PathPublisher::~PathPublisher()
-{
-}
-}  // namespace navigation
-}  // namespace qrb_ros
+PathPublisher::~PathPublisher() {}
+} // namespace navigation
+} // namespace qrb_ros

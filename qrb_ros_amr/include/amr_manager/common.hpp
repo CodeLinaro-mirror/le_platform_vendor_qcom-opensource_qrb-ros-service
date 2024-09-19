@@ -138,9 +138,6 @@ public:
       case ME_COMPLETED:
         message = "ME_COMPLETED";
         break;
-      case 0:
-        message = "[DEBUG] GET AMR STATE";
-        break;
       default:
         message = "INVAILD API";
         break;

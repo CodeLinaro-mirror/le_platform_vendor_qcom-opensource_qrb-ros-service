@@ -10,6 +10,7 @@
 #include "std_msgs/msg/int16.hpp"
 #include "amr_manager.hpp"
 #include <memory>
+#include "exception_subscriber.hpp"
 
 using namespace qrb::amr_manager;
 
@@ -124,17 +125,21 @@ class DeveloperModeSubscriber : public rclcpp::Node
 {
 private:
   rclcpp::Subscription<std_msgs::msg::Int16>::SharedPtr sub_;
+  rclcpp::Subscription<std_msgs::msg::Int16>::SharedPtr debug_error_sub_;
+  std::shared_ptr<ExceptionSubscriber> exception_sub_;
   std::shared_ptr<AMRManager> amr_manager_;
   bool enable_developer_mode_;
   rclcpp::Logger logger_{ rclcpp::get_logger("developer_mode_subscriber") };
 
   void sub_callback(const std_msgs::msg::Int16::ConstSharedPtr msg);
+  void debug_error_sub_callback(const std_msgs::msg::Int16::ConstSharedPtr msg);
   void init_subscription();
   void send_debug_message(int event);
 
 public:
   DeveloperModeSubscriber(
       std::shared_ptr<AMRManager>& amr_manager,
+      std::shared_ptr<ExceptionSubscriber>& exception_sub,
       const rclcpp::NodeOptions& options = rclcpp::NodeOptions());
   ~DeveloperModeSubscriber();
 

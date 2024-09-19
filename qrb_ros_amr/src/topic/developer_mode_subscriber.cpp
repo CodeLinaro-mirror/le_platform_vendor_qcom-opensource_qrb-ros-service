@@ -11,9 +11,11 @@ namespace amr
 {
 DeveloperModeSubscriber::DeveloperModeSubscriber(
   std::shared_ptr<AMRManager>& amr_manager,
+  std::shared_ptr<ExceptionSubscriber>& exception_sub,
   const rclcpp::NodeOptions & options)
   : Node("developer_sub", options),
-  amr_manager_(amr_manager)
+  amr_manager_(amr_manager),
+  exception_sub_(exception_sub)
 {
   RCLCPP_INFO(logger_,"DeveloperModeSubscriber");
   init_subscription();
@@ -29,6 +31,8 @@ void DeveloperModeSubscriber::init_subscription()
 
   sub_ = this->create_subscription<std_msgs::msg::Int16>(
          "test", 10, std::bind(&DeveloperModeSubscriber::sub_callback, this, _1));
+  debug_error_sub_ = this->create_subscription<std_msgs::msg::Int16>(
+         "debug_error", 10, std::bind(&DeveloperModeSubscriber::debug_error_sub_callback, this, _1));
 }
 
 void DeveloperModeSubscriber::sub_callback(const std_msgs::msg::Int16::ConstSharedPtr msg)
@@ -116,6 +120,16 @@ void DeveloperModeSubscriber::set_developer_mode(bool val)
   } else {
     RCLCPP_INFO(logger_,"Disable developer mode");
   }
+}
+
+void DeveloperModeSubscriber::debug_error_sub_callback(const std_msgs::msg::Int16::ConstSharedPtr msg)
+{
+  if (!enable_developer_mode_) {
+     return;
+  }
+  RCLCPP_INFO(logger_,"debug error subscribe callback");
+  int16_t debug_msg = msg->data;
+  exception_sub_->handle_debug_msg((uint8_t)debug_msg);
 }
 }  // namespace amr
 }  // namespace qrb_ros

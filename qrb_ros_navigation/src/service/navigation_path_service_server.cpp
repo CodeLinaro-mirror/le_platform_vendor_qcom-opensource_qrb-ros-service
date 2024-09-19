@@ -6,51 +6,41 @@
 #include "service/navigation_path_service_server.hpp"
 #include <float.h>
 
-constexpr char const * node_name = "navigation_path_service_server";
-constexpr char const * service_name = "compute_follow_path";
-constexpr char const * service_name2 = "compute_p2p_path";
+constexpr char const *node_name = "navigation_path_service_server";
+constexpr char const *service_name = "compute_follow_path";
+constexpr char const *service_name2 = "compute_p2p_path";
 
 using namespace std::placeholders;
 using namespace std;
 
-namespace qrb_ros
-{
-namespace navigation
-{
+namespace qrb_ros {
+namespace navigation {
 NavigationPathServiceServer::NavigationPathServiceServer(
-               std::shared_ptr<NavigationService>& service)
-  : Node(node_name), navigation_service_(service)
-{
+    std::shared_ptr<NavigationService> &service)
+    : Node(node_name), navigation_service_(service) {
   RCLCPP_INFO(logger_, "Creating");
   init_server();
 }
 
-NavigationPathServiceServer::~NavigationPathServiceServer()
-{
+NavigationPathServiceServer::~NavigationPathServiceServer() {
   RCLCPP_INFO(logger_, "Destroying");
 }
 
-void NavigationPathServiceServer::init_server()
-{
+void NavigationPathServiceServer::init_server() {
   server_ = this->create_service<ComputeFollowPath>(
-    service_name,
-    std::bind(&NavigationPathServiceServer::receive_follow_path_request,
-    this,
-    _1,
-    _2));
+      service_name,
+      std::bind(&NavigationPathServiceServer::receive_follow_path_request, this,
+                _1, _2));
 
   server2_ = this->create_service<ComputeP2pPath>(
-    service_name2,
-    std::bind(&NavigationPathServiceServer::receive_p2p_request,
-    this,
-    _1,
-    _2));
+      service_name2,
+      std::bind(&NavigationPathServiceServer::receive_p2p_request, this, _1,
+                _2));
 }
 
 void NavigationPathServiceServer::receive_follow_path_request(
     const std::shared_ptr<ComputeFollowPath::Request> request,
-    std::shared_ptr<ComputeFollowPath::Response> response)
-{
+    std::shared_ptr<ComputeFollowPath::Response> response) {
   vector<uint32_t> passing_ids;
   uint8_t nav_type;
   nav_msgs::msg::Path path;
@@ -63,7 +53,7 @@ void NavigationPathServiceServer::receive_follow_path_request(
   bool use_start = request->use_start;
   uint32_t len = request->passing_waypoint_ids.size();
   if (len != 0) {
-    for(uint32_t i = 0; i < len; i++) {
+    for (uint32_t i = 0; i < len; i++) {
       passing_ids.push_back(request->passing_waypoint_ids[i]);
     }
     nav_type = (uint8_t)Navigation_Type::QTI_FOLLOW_PATH;
@@ -71,24 +61,26 @@ void NavigationPathServiceServer::receive_follow_path_request(
     nav_type = (uint8_t)Navigation_Type::FOLLOW_PATH;
   }
   RCLCPP_INFO(logger_, "nav_type: %s, start=%d,goal=%d,use_start=%d,len=%d",
-   StringUtil::nav_type_to_string(nav_type).c_str(),start,goal,use_start,len);
+              StringUtil::nav_type_to_string(nav_type).c_str(), start, goal,
+              use_start, len);
 
   switch ((Navigation_Type)nav_type) {
-    case Navigation_Type::FOLLOW_PATH:
-    {
-      res = navigation_service_->compute_follow_path(use_start, start, goal, list, point_list);
-      RCLCPP_INFO(logger_, "get follow path %s", res ? "success" : "failed");
-      break;
-    }
-    case Navigation_Type::QTI_FOLLOW_PATH:
-    {
-      res = navigation_service_->compute_follow_path(use_start, start, goal, passing_ids, list, point_list);
-      RCLCPP_INFO(logger_, "get follow path(passing waypoint) %s", res ? "success" : "failed");
-      break;
-    }
-    default:
-      RCLCPP_ERROR(logger_, "navigation type is error");
-      break;
+  case Navigation_Type::FOLLOW_PATH: {
+    res = navigation_service_->compute_follow_path(use_start, start, goal, list,
+                                                   point_list);
+    RCLCPP_INFO(logger_, "get follow path %s", res ? "success" : "failed");
+    break;
+  }
+  case Navigation_Type::QTI_FOLLOW_PATH: {
+    res = navigation_service_->compute_follow_path(
+        use_start, start, goal, passing_ids, list, point_list);
+    RCLCPP_INFO(logger_, "get follow path(passing waypoint) %s",
+                res ? "success" : "failed");
+    break;
+  }
+  default:
+    RCLCPP_ERROR(logger_, "navigation type is error");
+    break;
   }
 
   geometry_msgs::msg::PoseStamped pose;
@@ -111,7 +103,7 @@ void NavigationPathServiceServer::receive_follow_path_request(
   len = list.size();
   response->waypoint_id_list.reserve(len);
   response->waypoint_id_list.resize(len);
-  for(uint32_t i = 0; i < len; i++) {
+  for (uint32_t i = 0; i < len; i++) {
     response->waypoint_id_list[i] = list[i];
   }
   print_follow_path(list);
@@ -119,24 +111,24 @@ void NavigationPathServiceServer::receive_follow_path_request(
 
 void NavigationPathServiceServer::receive_p2p_request(
     const std::shared_ptr<ComputeP2pPath::Request> request,
-    std::shared_ptr<ComputeP2pPath::Response> response)
-{
+    std::shared_ptr<ComputeP2pPath::Response> response) {
   nav_msgs::msg::Path path;
   PoseStamped goal = request->goal;
   PoseStamped start = request->start;
   bool use_start = request->use_start;
-  bool res = navigation_service_->compute_p2p_path(use_start, start, goal, path);
+  bool res =
+      navigation_service_->compute_p2p_path(use_start, start, goal, path);
   RCLCPP_INFO(logger_, "get p2p path %s", res ? "success" : "failed");
   response->result = uint8_t(res ? BoolValue::TRUE : BoolValue::FALSE);
   response->path = path;
 }
 
-void NavigationPathServiceServer::print_follow_path(std::vector<uint32_t>& path)
-{
+void NavigationPathServiceServer::print_follow_path(
+    std::vector<uint32_t> &path) {
   string str = "";
 
   uint32_t len = path.size();
-  for(uint32_t i = 0; i < len; i++) {
+  for (uint32_t i = 0; i < len; i++) {
     uint32_t id = path[i];
     stringstream buf;
     buf << id;
@@ -145,5 +137,5 @@ void NavigationPathServiceServer::print_follow_path(std::vector<uint32_t>& path)
   }
   RCLCPP_INFO(logger_, "follow_path:%s", str.c_str());
 }
-}  // namespace navigation
-}  // namespace qrb_ros
+} // namespace navigation
+} // namespace qrb_ros

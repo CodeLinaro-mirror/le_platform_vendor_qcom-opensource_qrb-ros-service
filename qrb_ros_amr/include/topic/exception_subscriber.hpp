@@ -8,7 +8,7 @@
 
 #include "rclcpp/rclcpp.hpp"
 #include "amr_manager.hpp"
-#include "qrb_ros_amr_msgs/msg/exception.hpp"
+#include "qrb_ros_robot_base_msgs/msg/error.hpp"
 #include <memory>
 
 using namespace qrb::amr_manager;
@@ -20,10 +20,11 @@ namespace amr
 class ExceptionSubscriber : public rclcpp::Node
 {
 private:
-  rclcpp::Subscription<qrb_ros_amr_msgs::msg::Exception>::SharedPtr sub_;
+  rclcpp::Subscription<qrb_ros_robot_base_msgs::msg::Error>::SharedPtr sub_;
   std::shared_ptr<AMRManager> amr_manager_;
+  rclcpp::Logger logger_{ rclcpp::get_logger("exception_subscriber") };
 
-  void subscriber_callback(const qrb_ros_amr_msgs::msg::Exception::SharedPtr msg);
+  void subscriber_callback(const qrb_ros_robot_base_msgs::msg::Error::SharedPtr msg);
   void init_subscription();
 
 public:
@@ -31,6 +32,8 @@ public:
       std::shared_ptr<AMRManager>& amr_manager,
       const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
   ~ExceptionSubscriber();
+
+  void handle_debug_msg(uint8_t error);
 
 };
 }  // namespace amr
