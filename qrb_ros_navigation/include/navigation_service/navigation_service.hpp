@@ -40,6 +40,8 @@ typedef std::function<void(std::vector<point_2d> &path, double x, double y)>
     publish_local_path_func_t;
 typedef std::function<void(geometry_msgs::msg::Twist &velocity)>
     publish_twist_func_t;
+typedef std::function<void(geometry_msgs::msg::Twist& velocity, uint32_t duration)>
+    publish_uninterruptable_twist_func_t;
 typedef std::function<void(nav_2d_msgs::msg::Twist2D &twist)>
     get_robot_velocity_func_t;
 typedef std::function<void(point_2d &p)> get_current_point_func_t;
@@ -115,9 +117,11 @@ public:
   void register_publish_global_path_callback(publish_global_path_func_t cb);
   void register_publish_local_path_callback(publish_local_path_func_t cb);
   void register_publish_local_shape_path_callback(publish_local_path_func_t cb);
+  //void register_publish_backward_shape_path_callback(publish_local_path_func_t cb);
 
   // TwistPublisher
   void register_publish_twist_callback(publish_twist_func_t cb);
+  //void register_publish_uninterruptable_twist_callback(publish_uninterruptable_twist_func_t cb);
   void register_get_current_point_callback(get_current_point_func_t cb);
 
   // OdomSubscriber

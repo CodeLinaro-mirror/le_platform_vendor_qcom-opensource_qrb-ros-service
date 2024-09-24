@@ -48,7 +48,9 @@ private:
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr pub_;
   publish_twist_func_t publish_twist_cb_;
+  publish_uninterruptable_twist_func_t publish_uninterruptable_twist_cb_;
   std::shared_ptr<NavigationService> navigation_service_;
+  std::mutex vel_mtx_;
   rclcpp::Logger logger_{rclcpp::get_logger("twist_publisher")};
 };
 
