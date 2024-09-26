@@ -11,6 +11,11 @@ CollisionAlert::CollisionAlert(const rclcpp::NodeOptions & options)
 {
   RCLCPP_INFO(get_logger(), "collision_alert start..");
 
+  nearest_obj_sub_ =
+      this->create_subscription<qrb_ros_sensor_service_interfaces::msg::NearestObject>(
+          "nearest_object", 10,
+          std::bind(&CollisionAlert::nearest_object_callback, this, std::placeholders::_1));
+
   collision_event_pub_ =
       this->create_publisher<qrb_ros_sensor_service_interfaces::msg::CollisionAlertEvent>(
           "collision_alert_event", 10);
