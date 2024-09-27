@@ -12,10 +12,10 @@ NearestObjectDetect::NearestObjectDetect(const rclcpp::NodeOptions & options)
   RCLCPP_INFO(get_logger(), "nearest_object_detect start..");
 
   laser_sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>(
-      "/scan", 10, std::bind(&NearestObjectDetect::laser_callback, this, std::placeholders::_1));
+      "scan", 10, std::bind(&NearestObjectDetect::laser_callback, this, std::placeholders::_1));
 
   nearest_obj_pub_ = this->create_publisher<qrb_ros_sensor_service_interfaces::msg::NearestObject>(
-      "/nearest_object", 10);
+      "nearest_object", 10);
 }
 
 NearestObjectDetect::~NearestObjectDetect()
@@ -23,22 +23,24 @@ NearestObjectDetect::~NearestObjectDetect()
   RCLCPP_INFO(get_logger(), "nearest_object_detect stop..");
 }
 
-void NearestObjectDetect::laser_callback(sensor_msgs::msg::LaserScan::SharedPtr msg)
+void NearestObjectDetect::laser_callback(sensor_msgs::msg::LaserScan::SharedPtr laser_msg)
 {
   float min_distance = std::numeric_limits<float>::infinity();
   int min_index = -1;
 
-  for (std::size_t i = 0; i < msg->ranges.size(); i++) {
-    if (std::isfinite(msg->ranges[i]) && msg->ranges[i] < min_distance) {
-      min_distance = msg->ranges[i];
+  for (std::size_t i = 0; i < laser_msg->ranges.size(); i++) {
+    if (std::isfinite(laser_msg->ranges[i]) && laser_msg->ranges[i] < min_distance) {
+      min_distance = laser_msg->ranges[i];
       min_index = i;
     }
   }
 
   if (min_index >= 0) {
-    float angle = msg->angle_min + min_index * msg->angle_increment;
+    float angle = laser_msg->angle_min + min_index * laser_msg->angle_increment;
 
     auto msg = std::make_unique<qrb_ros_sensor_service_interfaces::msg::NearestObject>();
+    msg->header = laser_msg->header;
+    msg->header.frame_id = "";
     msg->distance = min_distance;
     msg->angle = angle;
 
