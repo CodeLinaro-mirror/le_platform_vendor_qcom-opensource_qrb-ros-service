@@ -11,6 +11,13 @@ CollisionAlert::CollisionAlert(const rclcpp::NodeOptions & options)
 {
   RCLCPP_INFO(get_logger(), "collision_alert start..");
 
+  distance_threshold_ = this->declare_parameter<double>("distance_threshold", 0.1);
+  event_interval_ = this->declare_parameter<double>("event_interval", 1.0);
+
+  if (distance_threshold_ <= 0) {
+    throw std::runtime_error{ "distance_threshold need > 0" };
+  }
+
   nearest_obj_sub_ =
       this->create_subscription<qrb_ros_sensor_service_interfaces::msg::NearestObject>(
           "nearest_object", 10,
@@ -19,9 +26,6 @@ CollisionAlert::CollisionAlert(const rclcpp::NodeOptions & options)
   collision_event_pub_ =
       this->create_publisher<qrb_ros_sensor_service_interfaces::msg::CollisionAlertEvent>(
           "collision_alert_event", 10);
-
-  distance_threshold_ = this->declare_parameter<double>("distance_threshold", 0.1);
-  event_interval_ = this->declare_parameter<double>("event_interval", 1.0);
 }
 
 CollisionAlert::~CollisionAlert()

@@ -92,28 +92,35 @@ bool SensorService::start_task(uint32_t task_id, SensorTask::Response::SharedPtr
   rclcpp::Node::SharedPtr node_ptr = nullptr;
   rclcpp::NodeOptions options;
 
-  if (task_id == SensorTask::Request::REGISTER_NEAREST_OBJECT_DETECTION) {
-    node_ptr = std::make_shared<NearestObjectDetect>(options);
-  } else if (task_id == SensorTask::Request::REGISTER_IMU_FUSION) {
-    node_ptr = std::make_shared<ImuFusion>(options);
-  } else if (task_id == SensorTask::Request::REGISTER_LOCALIZATION_FUSION) {
-    node_ptr = std::make_shared<LocalizationFusion>(options);
-  } else if (task_id == SensorTask::Request::REGISTER_ROLLOVER_DETECTION) {
-    node_ptr = std::make_shared<RolloverDetect>(options);
-  } else if (task_id == SensorTask::Request::REGISTER_COLLISION_ALERT) {
-    node_ptr = std::make_shared<CollisionAlert>(options);
-  } else {
-    RCLCPP_ERROR_STREAM(get_logger(), "task id: " << task_id << " unknown");
-    response->err_info = "unknown task id";
+  try {
+    if (task_id == SensorTask::Request::REGISTER_NEAREST_OBJECT_DETECTION) {
+      node_ptr = std::make_shared<NearestObjectDetect>(options);
+    } else if (task_id == SensorTask::Request::REGISTER_IMU_FUSION) {
+      node_ptr = std::make_shared<ImuFusion>(options);
+    } else if (task_id == SensorTask::Request::REGISTER_LOCALIZATION_FUSION) {
+      node_ptr = std::make_shared<LocalizationFusion>(options);
+    } else if (task_id == SensorTask::Request::REGISTER_ROLLOVER_DETECTION) {
+      node_ptr = std::make_shared<RolloverDetect>(options);
+    } else if (task_id == SensorTask::Request::REGISTER_COLLISION_ALERT) {
+      node_ptr = std::make_shared<CollisionAlert>(options);
+    } else {
+      RCLCPP_ERROR_STREAM(get_logger(), "task id: " << task_id << " unknown");
+      response->err_info = "unknown task id";
+      return false;
+    }
+
+    components_.emplace(task_id, node_ptr);
+    executor_->add_node(node_ptr);
+
+    RCLCPP_INFO_STREAM(get_logger(), "load task success");
+    response->success = true;
+    return true;
+
+  } catch (const std::runtime_error & e) {
+    RCLCPP_ERROR_STREAM(get_logger(), "load task failed: " << e.what());
+    response->err_info = e.what();
     return false;
   }
-
-  components_.emplace(task_id, node_ptr);
-  executor_->add_node(node_ptr);
-
-  RCLCPP_INFO_STREAM(get_logger(), "load task success");
-  response->success = true;
-  return true;
 }
 
 bool SensorService::stop_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
