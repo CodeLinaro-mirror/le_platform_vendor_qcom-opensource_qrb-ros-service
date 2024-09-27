@@ -39,12 +39,53 @@ SensorService::~SensorService()
   }
 }
 
-bool SensorService::register_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
+bool SensorService::check_task_dependencies_ready(uint32_t task_id)
 {
-  std::lock_guard<std::mutex> lg(use_count_lock_);
+  if (dependency_map_.find(task_id) == dependency_map_.end()) {
+    return true;
+  }
+  auto task_depends = dependency_map_.at(task_id);
+  for (auto depend : task_depends) {
+    if (components_.find(depend) == components_.end()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool SensorService::check_task_could_stop(uint32_t task_id)
+{
+  // if any running task depends this task, could not stop
+  for (auto running_task : components_) {
+    if (dependency_map_.find(running_task.first) == dependency_map_.end()) {
+      continue;
+    }
+
+    // if depends
+    auto running_depends = dependency_map_.at(running_task.first);
+    if (running_depends.find(task_id) != running_depends.end()) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+bool SensorService::start_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
+{
+  std::lock_guard<std::mutex> lg(task_management_lock_);
+
+  if (!check_task_dependencies_ready(task_id)) {
+    response->err_info = "dependency tasks (id: ";
+    for (int id : dependency_map_.at(task_id)) {
+      response->err_info += std::to_string(id) + ",";
+    }
+    response->err_info += ") not enabled";
+    return false;
+  }
 
   if (components_.find(task_id) != components_.end()) {
-    task_use_count_[task_id] += 1;
+    response->success = true;
     return true;
   }
 
@@ -67,7 +108,6 @@ bool SensorService::register_task(uint32_t task_id, SensorTask::Response::Shared
     return false;
   }
 
-  task_use_count_.emplace(task_id, 1);
   components_.emplace(task_id, node_ptr);
   executor_->add_node(node_ptr);
 
@@ -76,22 +116,24 @@ bool SensorService::register_task(uint32_t task_id, SensorTask::Response::Shared
   return true;
 }
 
-bool SensorService::unregister_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
+bool SensorService::stop_task(uint32_t task_id, SensorTask::Response::SharedPtr response)
 {
-  std::lock_guard<std::mutex> lg(use_count_lock_);
+  std::lock_guard<std::mutex> lg(task_management_lock_);
 
   auto start_task_id = task_id - 1;
   if (components_.find(start_task_id) == components_.end()) {
+    response->success = true;
     return true;
   }
 
-  task_use_count_[start_task_id] -= 1;
-
-  if (task_use_count_[start_task_id] <= 0) {
-    auto node = components_.at(start_task_id);
-    executor_->remove_node(node);
-    components_.erase(start_task_id);
+  if (!check_task_could_stop(start_task_id)) {
+    response->err_info = "can not stop, running tasks depend on it";
+    return false;
   }
+
+  auto node = components_.at(start_task_id);
+  executor_->remove_node(node);
+  components_.erase(start_task_id);
 
   response->success = true;
   return true;
@@ -106,13 +148,13 @@ void SensorService::task_service_callback(const SensorTask::Request::SharedPtr r
       task_id == request->REGISTER_IMU_FUSION || task_id == request->REGISTER_LOCALIZATION_FUSION ||
       task_id == request->REGISTER_ROLLOVER_DETECTION ||
       task_id == request->REGISTER_COLLISION_ALERT) {
-    register_task(task_id, response);
+    start_task(task_id, response);
   } else if (task_id == request->UNREGISTER_NEAREST_OBJECT_DETECTION ||
              task_id == request->UNREGISTER_IMU_FUSION ||
              task_id == request->UNREGISTER_LOCALIZATION_FUSION ||
              task_id == request->UNREGISTER_ROLLOVER_DETECTION ||
              task_id == request->UNREGISTER_COLLISION_ALERT) {
-    unregister_task(task_id, response);
+    stop_task(task_id, response);
   } else {
     RCLCPP_ERROR_STREAM(get_logger(), "task id is invalid: " << task_id);
     response->success = false;
