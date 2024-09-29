@@ -16,7 +16,7 @@
 #include "qrb_ros_manipulator_msgs/srv/manipulator_claw_control.hpp"
 #include "qrb_ros_manipulator_msgs/srv/manipulator_claw_get_status.hpp"
 
-#include "qrb_arm_manager/arm_manager_interface.hpp"
+#include "qrb_robot_arm_manager/arm_manager_interface.hpp"
 
 namespace qrb_ros
 {

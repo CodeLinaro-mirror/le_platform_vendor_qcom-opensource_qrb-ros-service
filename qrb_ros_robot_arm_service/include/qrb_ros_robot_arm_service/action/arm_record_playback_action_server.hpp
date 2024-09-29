@@ -7,10 +7,10 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
 
-#include "qrb_ros_arm_service_msgs/action/arm_service_record.hpp"
-#include "qrb_ros_arm_service_msgs/action/arm_service_playback.hpp"
+#include "qrb_ros_robot_arm_service_msgs/action/arm_service_record.hpp"
+#include "qrb_ros_robot_arm_service_msgs/action/arm_service_playback.hpp"
 
-#include "qrb_arm_manager/arm_manager_interface.hpp"
+#include "qrb_robot_arm_manager/arm_manager_interface.hpp"
 
 namespace qrb_ros
 {
@@ -19,10 +19,10 @@ namespace arm_service
 class ArmRecordPlaybackActionServer : public rclcpp::Node
 {
 public:
-  using ArmServiceRecord = qrb_ros_arm_service_msgs::action::ArmServiceRecord;
+  using ArmServiceRecord = qrb_ros_robot_arm_service_msgs::action::ArmServiceRecord;
   using GoalHandleArmServiceRecord = rclcpp_action::ServerGoalHandle<ArmServiceRecord>;
 
-  using ArmServicePlayback = qrb_ros_arm_service_msgs::action::ArmServicePlayback;
+  using ArmServicePlayback = qrb_ros_robot_arm_service_msgs::action::ArmServicePlayback;
   using GoalHandleArmServicePlayback = rclcpp_action::ServerGoalHandle<ArmServicePlayback>;
 
   explicit ArmRecordPlaybackActionServer(const rclcpp::NodeOptions& options);
@@ -32,8 +32,6 @@ private:
   rclcpp_action::Server<ArmServiceRecord>::SharedPtr arm_record_server_{ nullptr };
   rclcpp_action::Server<ArmServicePlayback>::SharedPtr arm_playback_server_{ nullptr };
 
-  std::shared_ptr<GoalHandleArmServiceRecord> record_goal_handle_{ nullptr };
-  std::shared_ptr<GoalHandleArmServicePlayback> playback_goal_handle_{ nullptr };
   uint8_t record_cmd_{ 0 };
 
   std::string arm_record_action_name_ = "arm_record_action";
@@ -54,11 +52,16 @@ private:
   void
   arm_playback_handle_accepted_(const std::shared_ptr<GoalHandleArmServicePlayback> goal_handle);
 
-  bool arm_record_publish_feedback_(qrb::arm_manager::ArmRecordPlaybackFeedback data);
-  bool arm_record_publish_result_(bool result);
+  bool arm_record_publish_feedback_(const std::shared_ptr<GoalHandleArmServiceRecord> goal_handle,
+                                    qrb::arm_manager::ArmRecordPlaybackFeedback data);
+  bool arm_record_publish_result_(const std::shared_ptr<GoalHandleArmServiceRecord> goal_handle,
+                                  bool result);
 
-  bool arm_playback_publish_feedback_(qrb::arm_manager::ArmRecordPlaybackFeedback data);
-  bool arm_playback_publish_result_(bool result);
+  bool
+  arm_playback_publish_feedback_(const std::shared_ptr<GoalHandleArmServicePlayback> goal_handle,
+                                 qrb::arm_manager::ArmRecordPlaybackFeedback data);
+  bool arm_playback_publish_result_(const std::shared_ptr<GoalHandleArmServicePlayback> goal_handle,
+                                    bool result);
 };
 }  // namespace arm_service
 }  // namespace qrb_ros

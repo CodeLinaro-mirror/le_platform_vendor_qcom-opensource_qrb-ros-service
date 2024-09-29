@@ -3,11 +3,13 @@
 
 #include "service/manipulator_control_client.hpp"
 
+using namespace std::placeholders;
+
 namespace qrb_ros
 {
 namespace arm_service
 {
-#define DEFAULT_WAIT_SECONDS (3)
+constexpr std::chrono::milliseconds default_wait_server_ms(1);
 
 ManipulatorControlClient::ManipulatorControlClient(const rclcpp::NodeOptions& options)
   : Node("manipulator_control_client", options)
@@ -40,33 +42,32 @@ ManipulatorControlClient::ManipulatorControlClient(const rclcpp::NodeOptions& op
 
   qrb::arm_manager::ManipulatorControlCallback manipulator_control_callback;
   manipulator_control_callback.get_control_mode_callback =
-      std::bind(&ManipulatorControlClient::get_control_mode_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::get_control_mode_func_, this, _1, _2);
   manipulator_control_callback.set_control_mode_callback =
-      std::bind(&ManipulatorControlClient::set_control_mode_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::set_control_mode_func_, this, _1, _2);
   manipulator_control_callback.get_joint_pose_callback =
-      std::bind(&ManipulatorControlClient::get_joint_pose_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::get_joint_pose_func_, this, _1, _2);
   manipulator_control_callback.move_joint_pose_callback =
-      std::bind(&ManipulatorControlClient::move_joint_pose_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::move_joint_pose_func_, this, _1, _2);
   manipulator_control_callback.get_tcp_pose_callback =
-      std::bind(&ManipulatorControlClient::get_tcp_pose_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::get_tcp_pose_func_, this, _1, _2);
   manipulator_control_callback.move_tcp_pose_callback =
-      std::bind(&ManipulatorControlClient::move_tcp_pose_func_, this, std::placeholders::_1);
-  manipulator_control_callback.check_target_reachable_callback = std::bind(
-      &ManipulatorControlClient::check_target_reachable_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::move_tcp_pose_func_, this, _1, _2);
+  manipulator_control_callback.check_target_reachable_callback =
+      std::bind(&ManipulatorControlClient::check_target_reachable_func_, this, _1, _2);
   manipulator_control_callback.get_claw_status_callback =
-      std::bind(&ManipulatorControlClient::get_claw_status_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::get_claw_status_func_, this, _1, _2);
   manipulator_control_callback.control_claw_callback =
-      std::bind(&ManipulatorControlClient::control_claw_func_, this, std::placeholders::_1);
+      std::bind(&ManipulatorControlClient::control_claw_func_, this, _1, _2);
 
   qrb::arm_manager::ArmManager& arm_manager_instance = qrb::arm_manager::ArmManager::get_instance();
   arm_manager_instance.register_manipulator_control_callback(manipulator_control_callback);
 }
 
 bool ManipulatorControlClient::get_control_mode_func_(
-    qrb::arm_manager::ManipulatorGetControlMode& data)
+    qrb::arm_manager::ManipulatorGetControlMode& data, std::chrono::milliseconds wait_ms)
 {
-  if (!this->get_control_mode_client_->wait_for_service(
-          std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->get_control_mode_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -78,7 +79,7 @@ bool ManipulatorControlClient::get_control_mode_func_(
   request->manipulator_id = data.manipulator_id;
 
   auto future = this->get_control_mode_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -92,10 +93,9 @@ bool ManipulatorControlClient::get_control_mode_func_(
 }
 
 bool ManipulatorControlClient::set_control_mode_func_(
-    qrb::arm_manager::ManipulatorSetControlMode& data)
+    qrb::arm_manager::ManipulatorSetControlMode& data, std::chrono::milliseconds wait_ms)
 {
-  if (!this->set_control_mode_client_->wait_for_service(
-          std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->set_control_mode_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -108,7 +108,7 @@ bool ManipulatorControlClient::set_control_mode_func_(
   request->mode = data.mode;
 
   auto future = this->set_control_mode_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -121,9 +121,10 @@ bool ManipulatorControlClient::set_control_mode_func_(
   return true;
 }
 
-bool ManipulatorControlClient::get_joint_pose_func_(qrb::arm_manager::ManipulatorGetJointPose& data)
+bool ManipulatorControlClient::get_joint_pose_func_(qrb::arm_manager::ManipulatorGetJointPose& data,
+                                                    std::chrono::milliseconds wait_ms)
 {
-  if (!this->get_joint_pose_client_->wait_for_service(std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->get_joint_pose_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -135,7 +136,7 @@ bool ManipulatorControlClient::get_joint_pose_func_(qrb::arm_manager::Manipulato
   request->manipulator_id = data.manipulator_id;
 
   auto future = this->get_joint_pose_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -151,10 +152,9 @@ bool ManipulatorControlClient::get_joint_pose_func_(qrb::arm_manager::Manipulato
 }
 
 bool ManipulatorControlClient::move_joint_pose_func_(
-    qrb::arm_manager::ManipulatorMoveJointPose& data)
+    qrb::arm_manager::ManipulatorMoveJointPose& data, std::chrono::milliseconds wait_ms)
 {
-  if (!this->move_joint_pose_client_->wait_for_service(
-          std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->move_joint_pose_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -164,11 +164,15 @@ bool ManipulatorControlClient::move_joint_pose_func_(
   // send request and wait result
   auto request = std::make_unique<SrvManipulatorMoveJointPose::Request>();
   request->manipulator_id = data.manipulator_id;
+  request->speed = data.control_params.speed;
+  request->acc = data.control_params.accleration;
+  request->time = data.control_params.time;
+  request->radius = data.control_params.radius;
   request->joints_pose = std::move(data.joints_pose);
   request->joints_num = data.joints_num;
 
   auto future = this->move_joint_pose_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -181,9 +185,10 @@ bool ManipulatorControlClient::move_joint_pose_func_(
   return true;
 }
 
-bool ManipulatorControlClient::get_tcp_pose_func_(qrb::arm_manager::ManipulatorGetTcpPose& data)
+bool ManipulatorControlClient::get_tcp_pose_func_(qrb::arm_manager::ManipulatorGetTcpPose& data,
+                                                  std::chrono::milliseconds wait_ms)
 {
-  if (!this->get_tcp_pose_client_->wait_for_service(std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->get_tcp_pose_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -195,7 +200,7 @@ bool ManipulatorControlClient::get_tcp_pose_func_(qrb::arm_manager::ManipulatorG
   request->manipulator_id = data.manipulator_id;
 
   auto future = this->get_tcp_pose_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -214,9 +219,10 @@ bool ManipulatorControlClient::get_tcp_pose_func_(qrb::arm_manager::ManipulatorG
 
   return true;
 }
-bool ManipulatorControlClient::move_tcp_pose_func_(qrb::arm_manager::ManipulatorMoveTcpPose& data)
+bool ManipulatorControlClient::move_tcp_pose_func_(qrb::arm_manager::ManipulatorMoveTcpPose& data,
+                                                   std::chrono::milliseconds wait_ms)
 {
-  if (!this->move_tcp_pose_client_->wait_for_service(std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->move_tcp_pose_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -226,6 +232,10 @@ bool ManipulatorControlClient::move_tcp_pose_func_(qrb::arm_manager::Manipulator
   // send request and wait result
   auto request = std::make_unique<SrvManipulatorMoveTcpPose::Request>();
   request->manipulator_id = data.manipulator_id;
+  request->speed = data.control_params.speed;
+  request->acc = data.control_params.accleration;
+  request->time = data.control_params.time;
+  request->radius = data.control_params.radius;
   request->pose.position.x = data.tcp_pose.position_x;
   request->pose.position.y = data.tcp_pose.position_y;
   request->pose.position.z = data.tcp_pose.position_z;
@@ -235,7 +245,7 @@ bool ManipulatorControlClient::move_tcp_pose_func_(qrb::arm_manager::Manipulator
   request->pose.orientation.w = data.tcp_pose.orientation_w;
 
   auto future = this->move_tcp_pose_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -248,10 +258,9 @@ bool ManipulatorControlClient::move_tcp_pose_func_(qrb::arm_manager::Manipulator
   return true;
 }
 bool ManipulatorControlClient::check_target_reachable_func_(
-    qrb::arm_manager::ManipulatorTargetReachable& data)
+    qrb::arm_manager::ManipulatorTargetReachable& data, std::chrono::milliseconds wait_ms)
 {
-  if (!this->target_reachable_client_->wait_for_service(
-          std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->target_reachable_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -270,7 +279,7 @@ bool ManipulatorControlClient::check_target_reachable_func_(
   request->pose.orientation.w = data.tcp_pose.orientation_w;
 
   auto future = this->target_reachable_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -283,10 +292,9 @@ bool ManipulatorControlClient::check_target_reachable_func_(
   return true;
 }
 bool ManipulatorControlClient::get_claw_status_func_(
-    qrb::arm_manager::ManipulatorClawGetStatus& data)
+    qrb::arm_manager::ManipulatorClawGetStatus& data, std::chrono::milliseconds wait_ms)
 {
-  if (!this->get_claw_status_client_->wait_for_service(
-          std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->get_claw_status_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -298,7 +306,7 @@ bool ManipulatorControlClient::get_claw_status_func_(
   request->manipulator_id = data.manipulator_id;
 
   auto future = this->get_claw_status_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;
@@ -312,9 +320,10 @@ bool ManipulatorControlClient::get_claw_status_func_(
 
   return true;
 }
-bool ManipulatorControlClient::control_claw_func_(qrb::arm_manager::ManipulatorClawControl& data)
+bool ManipulatorControlClient::control_claw_func_(qrb::arm_manager::ManipulatorClawControl& data,
+                                                  std::chrono::milliseconds wait_ms)
 {
-  if (!this->claw_control_client_->wait_for_service(std::chrono::seconds(DEFAULT_WAIT_SECONDS))) {
+  if (!this->claw_control_client_->wait_for_service(default_wait_server_ms)) {
     RCLCPP_ERROR(this->get_logger(), "waiting for the service timeout.");
     return false;
   }
@@ -328,7 +337,7 @@ bool ManipulatorControlClient::control_claw_func_(qrb::arm_manager::ManipulatorC
   request->force = std::move(data.force);
 
   auto future = this->claw_control_client_->async_send_request(std::move(request));
-  auto status = future.wait_for(std::chrono::seconds(DEFAULT_WAIT_SECONDS));
+  auto status = future.wait_for(wait_ms);
   if (status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait service response timeout");
     return false;

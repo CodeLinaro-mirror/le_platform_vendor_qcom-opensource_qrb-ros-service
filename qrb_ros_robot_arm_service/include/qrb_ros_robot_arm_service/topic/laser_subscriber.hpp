@@ -7,7 +7,7 @@
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/laser_scan.hpp"
 
-#include "qrb_arm_manager/arm_manager_interface.hpp"
+#include "qrb_robot_arm_manager/arm_manager_interface.hpp"
 
 namespace qrb_ros
 {
@@ -19,6 +19,7 @@ public:
   explicit LaserSubscriber(const rclcpp::NodeOptions& options);
 
 private:
+  std::shared_ptr<rclcpp::Node> laser_subscriber_node_{ nullptr };
   bool subscribe_once_(pcl::PointCloud<pcl::PointXYZ>& point_cloud);
 
   const std::string laser_subscriber_name_ = "/scan";
