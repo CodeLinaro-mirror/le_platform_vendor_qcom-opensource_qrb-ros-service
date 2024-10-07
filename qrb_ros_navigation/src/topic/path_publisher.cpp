@@ -170,7 +170,7 @@ PathPublisher::PathPublisher(std::shared_ptr<NavigationService> &service)
   publish_backward_shape_path_cb_ = [&](std::vector<point_2d>& path, double x, double y) {
     publish_backward_shape_path(path, x, y);
   };
-  //navigation_service_->register_publish_backward_shape_path_callback(publish_backward_shape_path_cb_);
+  navigation_service_->register_publish_backward_shape_path_callback(publish_backward_shape_path_cb_);
 }
 
 PathPublisher::~PathPublisher() {}

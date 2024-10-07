@@ -20,6 +20,7 @@
   <depend>qrb_ros_robot_base_msgs</depend>
   <depend>qrb_ros_slam_msgs</depend>
   <depend>qrb_amr_manager</depend>
+  <depend>nav_2d_msgs</depend>
 
   <export>
     <build_type>ament_cmake</build_type>

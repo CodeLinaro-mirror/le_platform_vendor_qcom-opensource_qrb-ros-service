@@ -32,7 +32,8 @@ NavigationController::~NavigationController() {
 }
 
 void NavigationController::init_nodes() {
-  RCLCPP_INFO(logger_, "init_nodes");
+  RCLCPP_INFO(logger_, "init_nodes, local_conf_path_=%s, global_conf_path_=%s",
+              local_conf_path_.c_str(), global_conf_path_.c_str());
 
   navigation_service_ = std::shared_ptr<NavigationService>(
       new NavigationService(local_conf_path_, global_conf_path_));

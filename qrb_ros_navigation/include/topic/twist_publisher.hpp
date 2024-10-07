@@ -7,9 +7,13 @@
 #define NAVIGATION_TWIST_PUBLISHER_HPP_
 
 #include <memory>
+#include <condition_variable>
+#include <mutex>
+#include <pthread.h>
 
 #include "geometry_msgs/msg/twist.hpp"
 #include "navigation_service/navigation_service.hpp"
+#include "unistd.h"
 
 using namespace qrb::navigation_manager;
 

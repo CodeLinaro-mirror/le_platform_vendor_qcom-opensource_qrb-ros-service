@@ -13,6 +13,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(nav2_msgs REQUIRED)
+find_package(nav_2d_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
@@ -60,6 +61,7 @@ ament_target_dependencies(qrb_ros_amr
   "qrb_ros_navigation_msgs"
   "nav_msgs"
   "nav2_msgs"
+  "nav_2d_msgs"
   "geometry_msgs"
   "rclcpp"
   "rclcpp_action"

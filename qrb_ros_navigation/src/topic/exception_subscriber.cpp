@@ -32,6 +32,9 @@ void ExceptionSubscriber::init_subscriber() {
   laser_sub_ = this->create_subscription<sensor_msgs::msg::LaserScan>(
       "/scan", rclcpp::SensorDataQoS(),
       std::bind(&ExceptionSubscriber::laser_callback, this, _1));
+
+  sub_ = this->create_subscription<std_msgs::msg::Int16>(
+         "developer_mode", 10, std::bind(&ExceptionSubscriber::developer_mode_callback, this, _1));
 }
 
 void ExceptionSubscriber::topic_callback(const Exception::SharedPtr msg) {
@@ -67,6 +70,17 @@ void ExceptionSubscriber::laser_callback(
   if (emergency_braking_) {
     navigation_service_->handle_amr_exception(false);
     emergency_braking_ = false;
+  }
+}
+
+void ExceptionSubscriber::developer_mode_callback(const std_msgs::msg::Int16::ConstSharedPtr msg)
+{
+  int16_t val = msg->data;
+  RCLCPP_INFO(logger_,"developer_mode_callback, val=%d", val);
+  if (val == 1) {
+    //navigation_service_->set_developer_mode(true);
+  } else {
+    //navigation_service_->set_developer_mode(false);
   }
 }
 } // namespace navigation

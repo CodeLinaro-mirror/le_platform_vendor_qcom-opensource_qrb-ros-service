@@ -38,21 +38,21 @@ void ExceptionSubscriber::subscriber_callback(const qrb_ros_robot_base_msgs::msg
 
   if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_WATCHDOG) {
     message = Message::AMR_EXCEPTION;
-    RCLCPP_ERROR(logger_, "Receive WATCHDOG error");
+    RCLCPP_ERROR(logger_, "Receive watchdog error");
   } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_MOTOR) {
     message = Message::AMR_EXCEPTION;
-    RCLCPP_ERROR(logger_, "Receive MOTOR error");
+    RCLCPP_ERROR(logger_, "Receive motor error");
   } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_OTHER) {
-    RCLCPP_ERROR(logger_, "Receive OTHER error");
+    RCLCPP_ERROR(logger_, "Receive other error");
     return;
   } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_CHARGER) {
-    RCLCPP_ERROR(logger_, "Receive CHARGER error");
+    RCLCPP_ERROR(logger_, "Receive changer error");
     return;
-  } {
+  } else {
     RCLCPP_ERROR(logger_, "Receive message = %d", error);
     message = Message::AMR_NORMAL;
   }
-  //amr_manager_->process_event(message, error);
+  amr_manager_->process_event(message, error);
 }
 
 void ExceptionSubscriber::handle_debug_msg(uint8_t error)
@@ -61,20 +61,21 @@ void ExceptionSubscriber::handle_debug_msg(uint8_t error)
 
   if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_WATCHDOG) {
     message = Message::AMR_EXCEPTION;
-    RCLCPP_ERROR(logger_, "Receive WATCHDOG error");
+    RCLCPP_ERROR(logger_, "Receive watchdog error");
   } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_MOTOR) {
     message = Message::AMR_EXCEPTION;
-    RCLCPP_ERROR(logger_, "Receive MOTOR error");
+    RCLCPP_ERROR(logger_, "Receive motor error");
   } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_OTHER) {
-    RCLCPP_ERROR(logger_, "Receive OTHER error");
+    RCLCPP_ERROR(logger_, "Receive other error");
     return;
   } else if(error == qrb_ros_robot_base_msgs::msg::Error::ERROR_CHARGER) {
-    RCLCPP_ERROR(logger_, "Receive CHARGER error");
+    RCLCPP_ERROR(logger_, "Receive changer error");
     return;
-  } {
+  } else {
     RCLCPP_ERROR(logger_, "Receive message = %d", error);
     message = Message::AMR_NORMAL;
   }
+  RCLCPP_INFO(logger_, "error = %d", error);
   amr_manager_->process_event(message, error);
 }
 }  // namespace amr

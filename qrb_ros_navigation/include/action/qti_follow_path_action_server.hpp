@@ -63,6 +63,7 @@ private:
   double current_distance_;
   double last_distance_2_;
   double last_distance_3_;
+  bool navigating_;
 
   rclcpp::Logger logger_{rclcpp::get_logger("qti_follow_path_action_server")};
 };

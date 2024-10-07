@@ -33,6 +33,8 @@ public:
   const static int FOLLOW_PATH = 4;
   const static int CHARGING = 5;
   const static int WaypointFollowPath = 6;
+  const static int SUB_CMD = 7;
+  const static int OTHER = 8;
 
   static std::string cmd_to_string(int cmd)
   {
@@ -52,6 +54,12 @@ public:
         break;
       case CHARGING:
         message = "CHARGING";
+        break;
+      case SUB_CMD:
+        message = "SUB_CMD";
+        break;
+      case OTHER:
+        message = "OTHER";
         break;
       default:
         message = "INVAILD";

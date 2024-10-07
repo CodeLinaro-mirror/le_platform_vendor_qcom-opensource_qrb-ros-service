@@ -46,6 +46,7 @@ private:
   std::shared_ptr<GoalHandleNavigate> server_global_handle_;
   std::shared_ptr<NavigationService> navigation_service_;
   PoseStamped current_pose_;
+  bool navigating_;
 
   qrb::navigation_manager::navigation_completed_func_t navigation_callback_;
 

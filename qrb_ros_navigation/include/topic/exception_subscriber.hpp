@@ -8,6 +8,7 @@
 
 #include "navigation_service/navigation_service.hpp"
 #include <sensor_msgs/msg/laser_scan.hpp>
+#include "std_msgs/msg/int16.hpp"
 
 using namespace qrb::navigation_manager;
 
@@ -29,9 +30,11 @@ private:
 
   void topic_callback(const Exception::SharedPtr msg);
   void laser_callback(sensor_msgs::msg::LaserScan::ConstSharedPtr scan);
+  void developer_mode_callback(const std_msgs::msg::Int16::ConstSharedPtr msg);
 
   rclcpp::Subscription<Exception>::SharedPtr subscriber_;
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr laser_sub_;
+  rclcpp::Subscription<std_msgs::msg::Int16>::SharedPtr sub_;
   std::shared_ptr<NavigationService> navigation_service_;
   bool emergency_braking_;
 

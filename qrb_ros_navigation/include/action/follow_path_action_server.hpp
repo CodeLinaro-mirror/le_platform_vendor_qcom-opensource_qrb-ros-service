@@ -52,6 +52,7 @@ private:
   qrb::navigation_manager::navigation_completed_func_t navigation_callback_;
   std::map<rclcpp_action::GoalUUID, uint64_t> request_id_map_;
   std::map<uint64_t, std::shared_ptr<GoalHandleFollow>> handle_map_;
+  bool navigating_;
 
   rclcpp::Logger logger_{rclcpp::get_logger("foolow_path_action_server")};
 };

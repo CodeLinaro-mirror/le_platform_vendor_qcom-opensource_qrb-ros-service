@@ -45,7 +45,7 @@ void TwistPublisher::init_publisher() {
     RCLCPP_INFO(logger_, "Stop uninterruptable velocity on robot");
     vel_mtx_.unlock();
   };
-  //navigation_service_->register_publish_uninterruptable_twist_callback(publish_uninterruptable_twist_cb_);
+  navigation_service_->register_publish_uninterruptable_twist_callback(publish_uninterruptable_twist_cb_);
 }
 
 void TwistPublisher::send_velocity(geometry_msgs::msg::Twist &velocity) {

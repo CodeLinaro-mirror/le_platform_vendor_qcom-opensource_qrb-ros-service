@@ -37,6 +37,8 @@ include_directories(
     ${PROJECT_SOURCE_DIR}/include/action
     ${PROJECT_SOURCE_DIR}/include/navigation_service
     ${EIGEN3_INCLUDE_DIRS}
+    ${CMAKE_SYSROOT}/usr/include/qrb_navigation_manager/
+    ${CMAKE_SYSROOT}/usr/include/qrb_navigation_manager/include/
     )
 #include_directories(${JSON_INC_PATH})
 add_definitions(${EIGEN3_DEFINITIONS})

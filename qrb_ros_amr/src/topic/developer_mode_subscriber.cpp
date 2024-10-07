@@ -12,10 +12,12 @@ namespace amr
 DeveloperModeSubscriber::DeveloperModeSubscriber(
   std::shared_ptr<AMRManager>& amr_manager,
   std::shared_ptr<ExceptionSubscriber>& exception_sub,
+  std::shared_ptr<AMRStatusTransporter>& tansporter,
   const rclcpp::NodeOptions & options)
   : Node("developer_sub", options),
   amr_manager_(amr_manager),
-  exception_sub_(exception_sub)
+  exception_sub_(exception_sub),
+  tansporter_(tansporter)
 {
   RCLCPP_INFO(logger_,"DeveloperModeSubscriber");
   init_subscription();
@@ -32,7 +34,7 @@ void DeveloperModeSubscriber::init_subscription()
   sub_ = this->create_subscription<std_msgs::msg::Int16>(
          "test", 10, std::bind(&DeveloperModeSubscriber::sub_callback, this, _1));
   debug_error_sub_ = this->create_subscription<std_msgs::msg::Int16>(
-         "debug_error", 10, std::bind(&DeveloperModeSubscriber::debug_error_sub_callback, this, _1));
+         "debug_exception", 10, std::bind(&DeveloperModeSubscriber::debug_error_sub_callback, this, _1));
 }
 
 void DeveloperModeSubscriber::sub_callback(const std_msgs::msg::Int16::ConstSharedPtr msg)
@@ -86,11 +88,17 @@ void DeveloperModeSubscriber::send_debug_message(int msg)
       amr_manager_->process_event(Message::FOLLOW_PATH_FINISH);
       break;
      case DEBUG_MSG::Low_Power:
-      amr_manager_->process_event(Message::LOW_POWER);
+     {
+      float battery_vol = 21;
+      tansporter_->notify_battery_changed(battery_vol);
       break;
+     }
      case DEBUG_MSG::Normal_Power:
-      amr_manager_->process_event(Message::NORMAL_POWER);
+     {
+      float battery_vol = 24;
+      tansporter_->notify_battery_changed(battery_vol);
       break;
+     }
      case DEBUG_MSG::Return_Charging:
       amr_manager_->process_cmd(Message::RETURN_CHARGING, nullptr, 0);
       break;
@@ -127,9 +135,9 @@ void DeveloperModeSubscriber::debug_error_sub_callback(const std_msgs::msg::Int1
   if (!enable_developer_mode_) {
      return;
   }
-  RCLCPP_INFO(logger_,"debug error subscribe callback");
-  int16_t debug_msg = msg->data;
-  exception_sub_->handle_debug_msg((uint8_t)debug_msg);
+  uint8_t debug_msg = msg->data;
+  RCLCPP_INFO(logger_,"debug error subscribe callback, debug_msg=%d", debug_msg);
+  exception_sub_->handle_debug_msg(debug_msg);
 }
 }  // namespace amr
 }  // namespace qrb_ros

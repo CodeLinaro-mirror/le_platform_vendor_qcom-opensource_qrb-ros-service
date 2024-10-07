@@ -31,12 +31,6 @@ void AMRController::init_nodes()
   exception_sub_ = std::shared_ptr<ExceptionSubscriber>(
                new ExceptionSubscriber(amr_manager_));
 
-  dev_sub_ = std::shared_ptr<DeveloperModeSubscriber>(
-              new DeveloperModeSubscriber(amr_manager_, exception_sub_));
-
-  api_server_ = std::shared_ptr<APIServiceServer>(
-              new APIServiceServer(amr_manager_, dev_sub_));
-
   mapping_server_ = std::shared_ptr<MappingServiceServer>(
               new MappingServiceServer(amr_manager_));
 
@@ -60,6 +54,12 @@ void AMRController::init_nodes()
 
   amr_status_transporter_ = std::shared_ptr<AMRStatusTransporter>(
                new AMRStatusTransporter(amr_manager_));
+
+  dev_sub_ = std::shared_ptr<DeveloperModeSubscriber>(
+              new DeveloperModeSubscriber(amr_manager_, exception_sub_, amr_status_transporter_));
+
+  api_server_ = std::shared_ptr<APIServiceServer>(
+              new APIServiceServer(amr_manager_, dev_sub_));
 
   executor_->add_node(api_server_);
   executor_->add_node(mapping_server_);

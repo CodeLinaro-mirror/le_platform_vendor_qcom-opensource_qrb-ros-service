@@ -115,7 +115,6 @@ class API
 public:
   const static int INIT_AMR = 1;
   const static int RELEASE_AMR = 2;
-  const static int GET_MAP = 3;
   const static int ENABLE_DEVELOPER_MODE = 11;
   const static int ME_COMPLETED = 12;
 
@@ -128,9 +127,6 @@ public:
         break;
       case RELEASE_AMR:
         message = "RELEASE_AMR";
-        break;
-      case GET_MAP:
-        message = "GET_MAP";
         break;
       case ENABLE_DEVELOPER_MODE:
         message = "ENABLE_DEVELOPER_MODE";

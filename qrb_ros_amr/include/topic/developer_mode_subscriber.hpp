@@ -11,6 +11,7 @@
 #include "amr_manager.hpp"
 #include <memory>
 #include "exception_subscriber.hpp"
+#include "amr_status_transporter.hpp"
 
 using namespace qrb::amr_manager;
 
@@ -127,6 +128,7 @@ private:
   rclcpp::Subscription<std_msgs::msg::Int16>::SharedPtr sub_;
   rclcpp::Subscription<std_msgs::msg::Int16>::SharedPtr debug_error_sub_;
   std::shared_ptr<ExceptionSubscriber> exception_sub_;
+  std::shared_ptr<AMRStatusTransporter> tansporter_;
   std::shared_ptr<AMRManager> amr_manager_;
   bool enable_developer_mode_;
   rclcpp::Logger logger_{ rclcpp::get_logger("developer_mode_subscriber") };
@@ -140,6 +142,7 @@ public:
   DeveloperModeSubscriber(
       std::shared_ptr<AMRManager>& amr_manager,
       std::shared_ptr<ExceptionSubscriber>& exception_sub,
+      std::shared_ptr<AMRStatusTransporter>& tansporter,
       const rclcpp::NodeOptions& options = rclcpp::NodeOptions());
   ~DeveloperModeSubscriber();
 

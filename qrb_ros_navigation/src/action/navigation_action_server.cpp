@@ -59,6 +59,7 @@ rclcpp_action::GoalResponse NavigationActionServer::handle_goal(
         navigation_service_->request_navigation(current_pose_, goal_pose, type);
     if (request_id != 0) {
       RCLCPP_INFO(logger_, "request_navigation, request_id: %ld", request_id);
+      navigating_ = true;
       request_id_map_.insert(
           std::pair<rclcpp_action::GoalUUID, uint64_t>(uuid, request_id));
       return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
@@ -93,10 +94,13 @@ void NavigationActionServer::handle_accepted(
 void NavigationActionServer::parse_goal_to_pose() {}
 
 void NavigationActionServer::update_current_pose(PoseStamped pose) {
-  RCLCPP_DEBUG(logger_, "update_current_pose");
+  if (!navigating_) {
+    RCLCPP_DEBUG(logger_, "current is not navigating");
+    return;
+  }
 
   if (!is_pose_changed(pose)) {
-    RCLCPP_INFO(logger_, "pose is not change");
+    RCLCPP_DEBUG(logger_, "pose is not change");
     return;
   }
 
@@ -153,8 +157,12 @@ void NavigationActionServer::receive_navigation_callback(uint64_t request_id,
 
   auto action_result = std::make_shared<NavigateToPose::Result>();
   if (handle == nullptr) {
-    RCLCPP_INFO(logger_, "server global handle is nullptr");
-    return;
+    RCLCPP_INFO(logger_, "get server global handle again");
+	handle = server_global_handle_;
+	if (handle == nullptr) {
+      RCLCPP_INFO(logger_, "server global handle is nullptr");
+      return;
+	}
   }
 
   if (result) {
@@ -172,8 +180,10 @@ void NavigationActionServer::receive_navigation_callback(uint64_t request_id,
 
   request_id_map_.erase(handle->get_goal_id());
   handle_map_.erase(request_id);
+  navigating_ = false;
 
   handle = nullptr;
+  server_global_handle_ = nullptr;
 }
 
 void NavigationActionServer::receive_rviz_goal(

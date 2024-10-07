@@ -58,7 +58,8 @@ rclcpp_action::GoalResponse QTIFollowPathActionServer::handle_goal(
     uint64_t request_id =
         navigation_service_->request_follow_path(goal_id, passing_ids_);
     if (request_id != 0) {
-      RCLCPP_INFO(logger_, "request follow path, request_id: %ld", request_id);
+      RCLCPP_INFO(logger_, "request follow path, request_id=%ld, uuid=%d", request_id, uuid);
+      navigating_ = true;
       request_id_map_.insert(
           std::pair<rclcpp_action::GoalUUID, uint64_t>(uuid, request_id));
       return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
@@ -83,38 +84,45 @@ rclcpp_action::CancelResponse QTIFollowPathActionServer::handle_cancel(
 
 void QTIFollowPathActionServer::handle_accepted(
     const std::shared_ptr<GoalHandleQTIFollowPath> goal_handle) {
-  RCLCPP_INFO(logger_, "handle accepted");
   server_global_handle_ = goal_handle;
 
-  rclcpp_action::GoalUUID goal_id = goal_handle->get_goal_id();
-  uint64_t request_id = request_id_map_[goal_id];
+  rclcpp_action::GoalUUID uuid = goal_handle->get_goal_id();
+  uint64_t request_id = request_id_map_[uuid];
+  RCLCPP_INFO(logger_, "handle accepted, request_id=%ld, uuid=%d", request_id, uuid);
   handle_map_.insert(
       std::pair<uint64_t, std::shared_ptr<GoalHandleQTIFollowPath>>(
           request_id, goal_handle));
 }
 
 void QTIFollowPathActionServer::update_current_pose(PoseStamped &pose) {
-  RCLCPP_DEBUG(logger_, "update_current_pose");
+  if (!navigating_) {
+    RCLCPP_DEBUG(logger_, "current is not navigating");
+    return;
+  }
+
   if (!is_pose_changed(pose)) {
     RCLCPP_INFO(logger_, "Ingore pose update due to no update");
     return;
   }
 
   // feedback
-  auto feedback = std::make_shared<QTIFollowPath::Feedback>();
-  feedback->current_pose = pose;
-  feedback->passing_waypoint_id = get_passing_waypoint(pose);
+  uint32_t len = handle_map_.size();
+  if (len != 0) {
+    auto feedback = std::make_shared<QTIFollowPath::Feedback>();
+    feedback->current_pose = pose;
+    feedback->passing_waypoint_id = get_passing_waypoint(pose);
 
-  std::shared_ptr<GoalHandleQTIFollowPath> handle;
+    std::shared_ptr<GoalHandleQTIFollowPath> handle;
 
-  RCLCPP_DEBUG(logger_, "handle_map_ size = %d", handle_map_.size());
+    RCLCPP_DEBUG(logger_, "handle_map_ size = %d", len);
 
-  for (auto it : handle_map_) {
-    handle = it.second;
-    if (handle != nullptr && !(handle->is_canceling())) {
-      handle->publish_feedback(feedback);
-      RCLCPP_INFO(this->get_logger(), "feedback x:%f, y:%f",
-                  pose.pose.position.x, pose.pose.position.y);
+    for (auto it : handle_map_) {
+      handle = it.second;
+      if (handle != nullptr && !(handle->is_canceling())) {
+        handle->publish_feedback(feedback);
+        RCLCPP_INFO(this->get_logger(), "feedback current pose(%.2f,%.2f), passing_waypint=%d",
+                  pose.pose.position.x, pose.pose.position.y, feedback->passing_waypoint_id);
+      }
     }
   }
 }
@@ -156,8 +164,12 @@ void QTIFollowPathActionServer::receive_navigation_callback(uint64_t request_id,
 
   auto action_result = std::make_shared<QTIFollowPath::Result>();
   if (handle == nullptr) {
-    RCLCPP_INFO(logger_, "server global handle is nullptr");
-    return;
+    RCLCPP_INFO(logger_, "get server global handle again");
+	handle = server_global_handle_;
+	if (handle == nullptr) {
+      RCLCPP_INFO(logger_, "server global handle is nullptr");
+      return;
+	}
   }
 
   if (result) {
@@ -175,8 +187,10 @@ void QTIFollowPathActionServer::receive_navigation_callback(uint64_t request_id,
 
   request_id_map_.erase(handle->get_goal_id());
   handle_map_.erase(request_id);
+  navigating_ = false;
 
   handle = nullptr;
+  server_global_handle_ = nullptr;
 }
 
 uint32_t QTIFollowPathActionServer::get_passing_waypoint(PoseStamped &pose) {

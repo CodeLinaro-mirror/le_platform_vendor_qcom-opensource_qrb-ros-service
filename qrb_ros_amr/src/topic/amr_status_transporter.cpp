@@ -24,6 +24,7 @@ AMRStatusTransporter::AMRStatusTransporter(
   init_subscription();
   init_tf_subscriber();
   init_publisher();
+  last_time_ = 0;
 }
 
 AMRStatusTransporter::~AMRStatusTransporter()
@@ -36,9 +37,6 @@ void AMRStatusTransporter::init_publisher()
 
   charger_pub_ = create_publisher<ChargerCmd>("charger_cmd", 10);
 
-  pub_timer_ = this->create_wall_timer(
-     3s, std::bind(&AMRStatusTransporter::publish_amr_status, this));
-
   start_charging_callback_ = [&](bool start) {
     if (start) {
       start_charging();
@@ -48,11 +46,11 @@ void AMRStatusTransporter::init_publisher()
   };
   amr_manager_->register_start_charging_callback(start_charging_callback_);
 
-  notify_exception_callback_ = [&](bool exception, int error_code) {
+  notify_exception_callback_ = [&](bool exception, uint8_t error_code) {
     if (exception) {
       notify_exception_event(true, error_code);
     } else {
-      notify_exception_event(false);
+      notify_exception_event(false, 0);
     }
   };
   amr_manager_->register_notify_exception_callback(notify_exception_callback_);
@@ -79,9 +77,12 @@ void AMRStatusTransporter::init_subscription()
     "battery", 10, std::bind(&AMRStatusTransporter::battery_status_callback, this, _1));
   pose_sub_ = create_subscription<PoseStamped>(
     "amr_pose", 10, std::bind(&AMRStatusTransporter::pose_changed_callback, this, _1));
+  vel_sub_ = create_subscription<nav_msgs::msg::Odometry>(
+      "odom", rclcpp::SystemDefaultsQoS(),
+      std::bind(&AMRStatusTransporter::odom_callback, this, std::placeholders::_1));
 }
 
-void AMRStatusTransporter::notify_exception_event(bool exception, int error_code)
+void AMRStatusTransporter::notify_exception_event(bool exception, uint8_t error_code)
 {
   message_.header.stamp = get_clock()->now();
   message_.amr_exception = exception;
@@ -92,30 +93,46 @@ void AMRStatusTransporter::notify_exception_event(bool exception, int error_code
 
 void AMRStatusTransporter::send_amr_status(const qrb_ros_amr_msgs::msg::AMRStatus msg)
 {
-  if (active_) {
-    pub_->publish(msg);
-  }
+  pub_->publish(msg);
 }
 
-void AMRStatusTransporter::publish_amr_status()
+void AMRStatusTransporter::odom_callback(
+    const nav_msgs::msg::Odometry::SharedPtr msg)
 {
-  message_.status_change_id = (int)StatusID::ALL;
+  double vel_x = msg->twist.twist.linear.x;
+  double vel_y = msg->twist.twist.linear.y;
+  double vel_z = msg->twist.twist.angular.z;
+  if (is_equal(vel_x, odom_velocity_.velocity.x) &&
+      is_equal(vel_y, odom_velocity_.velocity.y) &&
+      is_equal(vel_z, odom_velocity_.velocity.theta)) {
+        RCLCPP_DEBUG(logger_,"velocity is not changed");
+        return;
+  }
+
+  long now = rclcpp::Clock().now().seconds();
+  long duration = now - last_time_;
+  if (duration < 1) {
+    RCLCPP_DEBUG(logger_,"duration=%d", duration);
+    return;
+  }
+  last_time_ = now;
+
+  message_.status_change_id = (int)StatusID::Velocity;
+  message_.vel.x = vel_x;
+  message_.vel.y = vel_y;
+  message_.vel.z = vel_z;
   send_amr_status(message_);
+  odom_velocity_.velocity.x = vel_x;
+  odom_velocity_.velocity.y = vel_y;
+  odom_velocity_.velocity.theta = vel_z;
+  RCLCPP_DEBUG(logger_, "velocity_x:%f,velocity_y:%f,velocity_theta:%f",
+      vel_x, vel_y, vel_z);
 }
 
 void AMRStatusTransporter::wheel_status_callback(
       const qrb_ros_amr_msgs::msg::WheelStatus::SharedPtr msg)
 {
-  message_.mileage = msg->mileage;
-  message_.status_change_id = (int)StatusID::Wheel;
-  send_amr_status(message_);
-}
-
-void AMRStatusTransporter::update_map(OccupancyGrid map)
-{
-  message_.status_change_id = (int)StatusID::Map;
-  message_.map = map;
-  send_amr_status(message_);
+  //TODO:
 }
 
 void AMRStatusTransporter::send_amr_state_changed(int state)
@@ -123,12 +140,6 @@ void AMRStatusTransporter::send_amr_state_changed(int state)
   RCLCPP_INFO(logger_,"send_amr_state_changed");
   message_.status_change_id = (int)StatusID::State_Machine;
   message_.current_state = state;
-  if (state == AMRStateMachine::IN_ACTIVE) {
-    active_ = false;
-  } else if (state == AMRStateMachine::IDLE) {
-    active_ = true;
-  }
-
   send_amr_status(message_);
   amr_manager_->notify_amr_state_changed(state);
 }
@@ -247,7 +258,7 @@ bool AMRStatusTransporter::is_pose_change()
 bool AMRStatusTransporter::is_equal(double a, double b)
 {
   double delta = fabs(a - b);
-  if (delta < 0.01) {
+  if (delta < 0.02) {
     return true;
   }
   return false;
@@ -282,21 +293,32 @@ void AMRStatusTransporter::pose_changed_callback(
 void AMRStatusTransporter::battery_status_callback(
       const sensor_msgs::msg::BatteryState::SharedPtr msg)
 {
-  message_.status_change_id = (int)StatusID::Battery_Level;
-  message_.header = msg->header;
   float voltage = msg->voltage;
   float current = msg->current;
   uint8_t state = msg->power_supply_status;
+  message_.status_change_id = (int)StatusID::Battery_Level;
+  message_.header = msg->header;
+  message_.battery_vol = voltage;
 
-  RCLCPP_INFO(logger_, "battery changed voltage=%.2f, current=%.2f, state=%d", voltage, current, state);
+  if (voltage != 0) {
+    RCLCPP_INFO(logger_, "battery changed voltage=%.2f, current=%.2f, state=%d", voltage, current, state);
+    amr_manager_->notify_battery_changed(voltage);
+    amr_manager_->notify_charging_state_changed(state);
+    send_amr_status(message_);
+  }
+}
+
+void AMRStatusTransporter::notify_battery_changed(float voltage)
+{
+  message_.status_change_id = (int)StatusID::Battery_Level;
+  message_.battery_vol = voltage;
+
+  RCLCPP_INFO(logger_, "battery changed voltage=%.2f", voltage);
   if (voltage != 0) {
     amr_manager_->notify_battery_changed(voltage);
   }
-  if (state != 0) {
-    amr_manager_->notify_charging_state_changed(state);
-  }
-  //TODO
-  //send_amr_status(message_);
+
+  send_amr_status(message_);
 }
 
 void AMRStatusTransporter::start_charging()

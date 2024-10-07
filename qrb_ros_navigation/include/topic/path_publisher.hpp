@@ -30,8 +30,8 @@ public:
                           double &origin_x, double &origin_y);
   void publish_local_shape_path(const std::vector<point_2d> &point_list,
                                 double &origin_x, double &origin_y);
-  void publish_backward_shape_path(
-    const std::vector<point_2d>& point_list, double& origin_x, double& origin_y);
+  void publish_backward_shape_path(const std::vector<point_2d>& point_list,
+                                   double& origin_x, double& origin_y);
   void publish_narrow_info(std::vector<point_2d> &point_list, bool is_area);
   void publish_real_path(const std::vector<point_2d> &point_list);
 

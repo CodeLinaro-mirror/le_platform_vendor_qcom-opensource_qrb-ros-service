@@ -54,6 +54,7 @@ rclcpp_action::GoalResponse FollowPathActionServer::handle_goal(
     if (request_id != 0) {
       RCLCPP_INFO(this->get_logger(), "request follow path, request_id: %ld",
                   request_id);
+      navigating_ = true;
       request_id_map_.insert(
           std::pair<rclcpp_action::GoalUUID, uint64_t>(uuid, request_id));
       return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
@@ -86,8 +87,18 @@ void FollowPathActionServer::handle_accepted(
 }
 
 void FollowPathActionServer::update_current_pose(PoseStamped &pose) {
-  RCLCPP_DEBUG(this->get_logger(), "update_current_pose");
-  // TODO: feedback
+  if (!navigating_) {
+    RCLCPP_DEBUG(logger_, "current is not navigating");
+    return;
+  }
+
+  if (!is_pose_changed(pose)) {
+    RCLCPP_INFO(logger_, "Ingore pose update due to no update");
+    return;
+  }
+
+  // feedback
+  // Follow path does not support current pose, nothing to do
 }
 
 bool FollowPathActionServer::is_pose_changed(PoseStamped &pose) {
@@ -128,8 +139,12 @@ void FollowPathActionServer::receive_navigation_callback(uint64_t request_id,
 
   auto action_result = std::make_shared<FollowPath::Result>();
   if (handle == nullptr) {
-    RCLCPP_INFO(this->get_logger(), "server global handle is nullptr");
-    return;
+    RCLCPP_INFO(logger_, "get server global handle again");
+	handle = server_global_handle_;
+	if (handle == nullptr) {
+      RCLCPP_INFO(logger_, "server global handle is nullptr");
+      return;
+	}
   }
 
   if (result) {
@@ -147,8 +162,10 @@ void FollowPathActionServer::receive_navigation_callback(uint64_t request_id,
 
   request_id_map_.erase(handle->get_goal_id());
   handle_map_.erase(request_id);
+  navigating_ = false;
 
   handle = nullptr;
+  server_global_handle_ = nullptr;
 }
 
 void FollowPathActionServer::receive_request(
