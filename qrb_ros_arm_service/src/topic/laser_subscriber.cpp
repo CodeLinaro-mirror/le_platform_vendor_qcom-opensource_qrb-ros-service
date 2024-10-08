@@ -1,0 +1,59 @@
+// Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
+// SPDX-License-Identifier: BSD-3-Clause-Clear
+
+#include "topic/laser_subscriber.hpp"
+#include "rclcpp/wait_for_message.hpp"
+
+namespace qrb_ros
+{
+namespace arm_service
+{
+constexpr float MAX_SCAN_RANGE = 1.6;
+constexpr float MAX_SCAN_DISTANCE = 3.1;
+constexpr float MIN_SCAN_ANGLE = 80 / 180 * M_PI;
+
+LaserSubscriber::LaserSubscriber(const rclcpp::NodeOptions& options)
+  : Node("arm_service_laser_subscriber", options)
+{
+  auto callback = std::bind(&LaserSubscriber::subscribe_once_, this, std::placeholders::_1);
+  qrb::arm_manager::ArmManager& arm_manager_instance = qrb::arm_manager::ArmManager::get_instance();
+  arm_manager_instance.register_point_cloud_subscriber_callback(callback);
+}
+
+bool LaserSubscriber::subscribe_once_(pcl::PointCloud<pcl::PointXYZ>& point_cloud)
+{
+  RCLCPP_INFO(this->get_logger(), "subscribe to laser data once");
+  sensor_msgs::msg::LaserScan scan_msg;
+  if (!rclcpp::wait_for_message(scan_msg, shared_from_this(), this->laser_subscriber_name_,
+                                std::chrono::seconds(qrb::arm_manager::DEFAULT_WAIT_TIME_SEC))) {
+    RCLCPP_ERROR(this->get_logger(), "wait for laser msg failed.");
+    return false;
+  }
+
+  int scan_count = scan_msg.ranges.size();
+  for (int i = 0; i < scan_count; ++i) {
+    if (!std::isfinite(scan_msg.ranges[i]) || scan_msg.ranges[i] > MAX_SCAN_RANGE) {
+      continue;
+    }
+    double angle_each = scan_msg.angle_min + scan_msg.angle_increment * i;
+    if (abs(angle_each) < MIN_SCAN_ANGLE) {
+      continue;
+    }
+
+    pcl::PointXYZ point;
+    point.x = scan_msg.ranges[i] * cos(angle_each);
+    point.y = scan_msg.ranges[i] * sin(angle_each);
+    point.z = 0;
+    if (sqrt(point.x * point.x + point.y * point.y) >= MAX_SCAN_DISTANCE) {
+      continue;
+    }
+    point_cloud.push_back(point);
+  }
+
+  return true;
+}
+}  // namespace arm_service
+}  // namespace qrb_ros
+
+#include "rclcpp_components/register_node_macro.hpp"
+RCLCPP_COMPONENTS_REGISTER_NODE(qrb_ros::arm_service::LaserSubscriber)
