@@ -20,7 +20,7 @@ namespace qrb_ros
 namespace audio_service
 {
 
-AudioCommonClient * AudioCommonClient::instance = nullptr;
+AudioCommonClient * AudioCommonClient::instance_ = nullptr;
 
 AudioCommonClient::AudioCommonClient(const rclcpp::NodeOptions & options)
   : Node(AUDIO_COMMON_CLIENT_NODE_NAME, options)
@@ -41,17 +41,17 @@ AudioCommonClient::AudioCommonClient(const rclcpp::NodeOptions & options)
   record_client_ = rclcpp_action::create_client<AudioCommonAction>(
       this, RECORD_SERVER_NAME, record_callback_group_);
 
-  send_goal_options.goal_response_callback =
+  send_goal_options_.goal_response_callback =
       std::bind(&AudioCommonClient::goal_response_callback, this, _1);
-  send_goal_options.feedback_callback =
+  send_goal_options_.feedback_callback =
       std::bind(&AudioCommonClient::feedback_callback, this, _1, _2);
-  send_goal_options.result_callback = std::bind(&AudioCommonClient::result_callback, this, _1);
+  send_goal_options_.result_callback = std::bind(&AudioCommonClient::result_callback, this, _1);
 
   this->declare_parameter<bool>("use_async", true);
   use_async_ = this->get_parameter("use_async").as_bool();
   RCLCPP_INFO(this->get_logger(), "use_async %s", use_async_ ? "true" : "false");
 
-  instance = this;
+  instance_ = this;
   Stream::register_callback(DOMAIN_ID_AUDIO_COMMON, stream_cb, use_async_);
 }
 
@@ -155,14 +155,15 @@ bool AudioCommonClient::stream_cb(const void * const payload,
   goal_msg->command = cmd_str;
   goal_msg->file_path = configs->source;
 
-  client = (configs->type == StreamType::PLAYBACK) ? AudioCommonClient::instance->playback_client_ :
-                                                     AudioCommonClient::instance->record_client_;
+  client = (configs->type == StreamType::PLAYBACK) ?
+               AudioCommonClient::instance_->playback_client_ :
+               AudioCommonClient::instance_->record_client_;
 
-  RCLCPP_INFO(AudioCommonClient::instance->get_logger(),
+  RCLCPP_INFO(AudioCommonClient::instance_->get_logger(),
       "receive cmd %s, audio_comm_handle 0x%" PRIx64 "", cmd_str.c_str(), audio_comm_handle);
 
   if (!client->wait_for_action_server(std::chrono::seconds(0))) {
-    RCLCPP_ERROR(AudioCommonClient::instance->get_logger(), "action server not available...");
+    RCLCPP_ERROR(AudioCommonClient::instance_->get_logger(), "action server not available...");
     return false;
   }
 
@@ -189,21 +190,21 @@ bool AudioCommonClient::stream_cb(const void * const payload,
       goal_msg->stream_handle = audio_comm_handle;
       break;
     default:
-      RCLCPP_ERROR(AudioCommonClient::instance->get_logger(), "unknown cmd %s", cmd_str.c_str());
+      RCLCPP_ERROR(AudioCommonClient::instance_->get_logger(), "unknown cmd %s", cmd_str.c_str());
       return false;
   }
 
   try {
-    if ((AudioCommonClient::instance->use_async_) ||
+    if ((AudioCommonClient::instance_->use_async_) ||
         (cmd == qrb::audio_manager::StreamCommand::START))
-      client->async_send_goal(*goal_msg, AudioCommonClient::instance->send_goal_options);
+      client->async_send_goal(*goal_msg, AudioCommonClient::instance_->send_goal_options_);
     else {
-      auto result = AudioCommonClient::instance->send_and_wait(client, goal_msg);
+      auto result = AudioCommonClient::instance_->send_and_wait(client, goal_msg);
       if (qrb::audio_manager::StreamCommand::OPEN == cmd)
         audio_comm_handle = result.result->stream_handle;
     }
   } catch (const std::exception & e) {
-    RCLCPP_ERROR(AudioCommonClient::instance->get_logger(), "caught exception: %s", e.what());
+    RCLCPP_ERROR(AudioCommonClient::instance_->get_logger(), "caught exception: %s", e.what());
     return false;
   }
 
