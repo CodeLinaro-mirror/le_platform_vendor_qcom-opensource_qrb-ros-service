@@ -21,9 +21,31 @@ void TwistPublisher::init_publisher() {
   pub_ = create_publisher<geometry_msgs::msg::Twist>("cmd_vel", 10);
 
   publish_twist_cb_ = [&](geometry_msgs::msg::Twist &velocity) {
+    vel_mtx_.lock();
     send_velocity(velocity);
+    vel_mtx_.unlock();
   };
   navigation_service_->register_publish_twist_callback(publish_twist_cb_);
+
+  publish_uninterruptable_twist_cb_ = [&](geometry_msgs::msg::Twist& velocity, uint32_t duration) {
+    vel_mtx_.lock();
+    send_velocity(velocity);
+    RCLCPP_INFO(logger_, "Start uninterruptable velocity on robot");
+
+    usleep(duration * 1000);  // sleep duration ms
+
+    geometry_msgs::msg::Twist twist;
+    twist.linear.x = 0;
+    twist.linear.y = 0;
+    twist.linear.z = 0;
+    twist.angular.x = 0;
+    twist.angular.y = 0;
+    twist.angular.z = 0;
+    send_velocity(twist);
+    RCLCPP_INFO(logger_, "Stop uninterruptable velocity on robot");
+    vel_mtx_.unlock();
+  };
+  //navigation_service_->register_publish_uninterruptable_twist_callback(publish_uninterruptable_twist_cb_);
 }
 
 void TwistPublisher::send_velocity(geometry_msgs::msg::Twist &velocity) {

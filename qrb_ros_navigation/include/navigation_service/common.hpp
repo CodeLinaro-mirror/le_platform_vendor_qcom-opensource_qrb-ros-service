@@ -66,33 +66,33 @@ public:
   static std::string api_id_to_string(int id) {
     std::string message;
     switch ((APIID)id) {
-    case APIID::AddWaypoint:
-      message = "AddWaypoint";
-      break;
-    case APIID::RemoveWaypoint:
-      message = "RemoveWaypoint";
-      break;
-    case APIID::GetWaypointIDList:
-      message = "GetWaypointIDList";
-      break;
-    case APIID::GetWaypoint:
-      message = "GetWaypoint";
-      break;
-    case APIID::AddVirtualPath:
-      message = "AddVirtualPath";
-      break;
-    case APIID::RemoveVirtualPath:
-      message = "RemoveVirtualPath";
-      break;
-    case APIID::GetVirtualPath:
-      message = "GetVirtualPath";
-      break;
-    case APIID::RemoveWaypointAndVirtualPath:
-      message = "RemoveWaypointAndVirtualPath";
-      break;
-    default:
-      message = "INVAILD";
-      break;
+      case APIID::AddWaypoint:
+        message = "AddWaypoint";
+        break;
+      case APIID::RemoveWaypoint:
+        message = "RemoveWaypoint";
+        break;
+      case APIID::GetWaypointIDList:
+        message = "GetWaypointIDList";
+        break;
+      case APIID::GetWaypoint:
+        message = "GetWaypoint";
+        break;
+      case APIID::AddVirtualPath:
+        message = "AddVirtualPath";
+        break;
+      case APIID::RemoveVirtualPath:
+        message = "RemoveVirtualPath";
+        break;
+      case APIID::GetVirtualPath:
+        message = "GetVirtualPath";
+        break;
+      case APIID::RemoveWaypointAndVirtualPath:
+        message = "RemoveWaypointAndVirtualPath";
+        break;
+      default:
+        message = "INVAILD";
+        break;
     }
     return message;
   }
@@ -100,43 +100,43 @@ public:
   static std::string nav_type_to_string(int type) {
     std::string message;
     switch ((Navigation_Type)type) {
-    case Navigation_Type::P2P_ANGLE_ASTAR:
-      message = "P2P_ANGLE_ASTAR";
-      break;
-    case Navigation_Type::P2P:
-      message = "P2P";
-      break;
-    case Navigation_Type::AE:
-      message = "AE";
-      break;
-    case Navigation_Type::QTI_FOLLOW_PATH:
-      message = "QTI_FOLLOW_PATH";
-      break;
-    case Navigation_Type::FOLLOW_PATH:
-      message = "FOLLOW_PATH";
-      break;
-    default:
-      message = "INVAILD";
-      break;
+      case Navigation_Type::P2P_ANGLE_ASTAR:
+        message = "P2P_ANGLE_ASTAR";
+        break;
+      case Navigation_Type::P2P:
+        message = "P2P";
+        break;
+      case Navigation_Type::AE:
+        message = "AE";
+        break;
+      case Navigation_Type::QTI_FOLLOW_PATH:
+        message = "QTI_FOLLOW_PATH";
+        break;
+      case Navigation_Type::FOLLOW_PATH:
+        message = "FOLLOW_PATH";
+        break;
+      default:
+        message = "INVAILD";
+        break;
     }
     return message;
   }
 
   static std::string subcmd_to_string(int cmd) {
     std::string message;
-    switch ((SubCommand)cmd) {
-    case SubCommand::CANCEL:
-      message = "CANCEL";
-      break;
-    case SubCommand::PAUSE:
-      message = "PAUSE";
-      break;
-    case SubCommand::RESUME:
-      message = "RESUME";
-      break;
-    default:
-      message = "INVAILD";
-      break;
+    switch((SubCommand)cmd) {
+      case SubCommand::CANCEL:
+        message = "CANCEL";
+        break;
+      case SubCommand::PAUSE:
+        message = "PAUSE";
+        break;
+      case SubCommand::RESUME:
+        message = "RESUME";
+        break;
+      default:
+        message = "INVAILD";
+        break;
     }
     return message;
   }
