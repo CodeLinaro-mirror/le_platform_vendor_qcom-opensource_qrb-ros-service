@@ -10,7 +10,7 @@
 #include "qrb_ros_motion_msgs/action/line_motion.hpp"
 #include "qrb_ros_motion_msgs/action/rotation_motion.hpp"
 
-#include "qrb_arm_manager/arm_manager_interface.hpp"
+#include "qrb_robot_arm_manager/arm_manager_interface.hpp"
 
 namespace qrb_ros
 {

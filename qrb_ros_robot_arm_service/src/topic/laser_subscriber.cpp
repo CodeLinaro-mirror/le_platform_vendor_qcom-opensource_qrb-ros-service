@@ -11,10 +11,13 @@ namespace arm_service
 constexpr float MAX_SCAN_RANGE = 1.6;
 constexpr float MAX_SCAN_DISTANCE = 3.1;
 constexpr float MIN_SCAN_ANGLE = 80 / 180 * M_PI;
+constexpr std::chrono::milliseconds default_laser_sub_wait_ms(200);
 
 LaserSubscriber::LaserSubscriber(const rclcpp::NodeOptions& options)
-  : Node("arm_service_laser_subscriber", options)
+  : Node("arm_service_laser_helper", options)
 {
+  this->laser_subscriber_node_ = std::make_shared<rclcpp::Node>("arm_service_laser_subscriber");
+
   auto callback = std::bind(&LaserSubscriber::subscribe_once_, this, std::placeholders::_1);
   qrb::arm_manager::ArmManager& arm_manager_instance = qrb::arm_manager::ArmManager::get_instance();
   arm_manager_instance.register_point_cloud_subscriber_callback(callback);
@@ -24,8 +27,9 @@ bool LaserSubscriber::subscribe_once_(pcl::PointCloud<pcl::PointXYZ>& point_clou
 {
   RCLCPP_INFO(this->get_logger(), "subscribe to laser data once");
   sensor_msgs::msg::LaserScan scan_msg;
-  if (!rclcpp::wait_for_message(scan_msg, shared_from_this(), this->laser_subscriber_name_,
-                                std::chrono::seconds(qrb::arm_manager::DEFAULT_WAIT_TIME_SEC))) {
+
+  if (!rclcpp::wait_for_message(scan_msg, this->laser_subscriber_node_,
+                                this->laser_subscriber_name_, default_laser_sub_wait_ms)) {
     RCLCPP_ERROR(this->get_logger(), "wait for laser msg failed.");
     return false;
   }

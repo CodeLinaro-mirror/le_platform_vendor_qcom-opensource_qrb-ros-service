@@ -8,6 +8,7 @@ namespace qrb_ros
 namespace arm_service
 {
 using VelocityLevel = qrb_ros_motion_msgs::msg::VelocityLevel;
+constexpr std::chrono::milliseconds default_motion_server_wait_ms(100);
 
 MotionServiceCallerActionClient::MotionServiceCallerActionClient(const rclcpp::NodeOptions& options)
   : Node("motion_service_caller_action_client", options)
@@ -31,8 +32,7 @@ MotionServiceCallerActionClient::MotionServiceCallerActionClient(const rclcpp::N
 
 bool MotionServiceCallerActionClient::send_line_motion_goal_(LineMotion::Goal& goal)
 {
-  if (!this->line_motion_client_->wait_for_action_server(
-          std::chrono::seconds(qrb::arm_manager::DEFAULT_WAIT_TIME_SEC))) {
+  if (!this->line_motion_client_->wait_for_action_server(default_motion_server_wait_ms)) {
     RCLCPP_ERROR(this->get_logger(), "line motion action server not available after waiting");
     return false;
   }
@@ -40,9 +40,9 @@ bool MotionServiceCallerActionClient::send_line_motion_goal_(LineMotion::Goal& g
   RCLCPP_INFO(this->get_logger(), "sending goal");
 
   auto goal_handle_future = this->line_motion_client_->async_send_goal(goal);
-  if (rclcpp::spin_until_future_complete(this->node_, goal_handle_future) !=
-      rclcpp::FutureReturnCode::SUCCESS) {
-    RCLCPP_ERROR(this->get_logger(), "send goal call failed");
+  auto goal_status = goal_handle_future.wait_for(default_motion_server_wait_ms);
+  if (goal_status != std::future_status::ready) {
+    RCLCPP_INFO(this->get_logger(), "wait motion goal handler response timeout");
     return false;
   }
 
@@ -54,11 +54,7 @@ bool MotionServiceCallerActionClient::send_line_motion_goal_(LineMotion::Goal& g
 
   auto result_future = this->line_motion_client_->async_get_result(goal_handle);
   RCLCPP_INFO(this->get_logger(), "waiting for result");
-  if (rclcpp::spin_until_future_complete(this->node_, result_future) !=
-      rclcpp::FutureReturnCode::SUCCESS) {
-    RCLCPP_ERROR(this->get_logger(), "get result call failed");
-    return false;
-  }
+  result_future.wait();
 
   auto wrapped_result = result_future.get();
   switch (wrapped_result.code) {
@@ -80,8 +76,7 @@ bool MotionServiceCallerActionClient::send_line_motion_goal_(LineMotion::Goal& g
 
 bool MotionServiceCallerActionClient::send_rotation_motion_goal_(RotationMotion::Goal& goal)
 {
-  if (!this->rotation_motion_client_->wait_for_action_server(
-          std::chrono::seconds(qrb::arm_manager::DEFAULT_WAIT_TIME_SEC))) {
+  if (!this->rotation_motion_client_->wait_for_action_server(default_motion_server_wait_ms)) {
     RCLCPP_ERROR(this->get_logger(), "rotation motion action server not available after waiting");
     return false;
   }
@@ -89,9 +84,9 @@ bool MotionServiceCallerActionClient::send_rotation_motion_goal_(RotationMotion:
   RCLCPP_INFO(this->get_logger(), "sending goal");
 
   auto goal_handle_future = this->rotation_motion_client_->async_send_goal(goal);
-  if (rclcpp::spin_until_future_complete(this->node_, goal_handle_future) !=
-      rclcpp::FutureReturnCode::SUCCESS) {
-    RCLCPP_ERROR(this->get_logger(), "send goal call failed");
+  auto goal_status = goal_handle_future.wait_for(default_motion_server_wait_ms);
+  if (goal_status != std::future_status::ready) {
+    RCLCPP_INFO(this->get_logger(), "wait motion goal handler response timeout");
     return false;
   }
 
@@ -103,11 +98,7 @@ bool MotionServiceCallerActionClient::send_rotation_motion_goal_(RotationMotion:
 
   auto result_future = this->rotation_motion_client_->async_get_result(goal_handle);
   RCLCPP_INFO(this->get_logger(), "waiting for result");
-  if (rclcpp::spin_until_future_complete(this->node_, result_future) !=
-      rclcpp::FutureReturnCode::SUCCESS) {
-    RCLCPP_ERROR(this->get_logger(), "get result call failed");
-    return false;
-  }
+  result_future.wait();
 
   auto wrapped_result = result_future.get();
   switch (wrapped_result.code) {

@@ -6,10 +6,10 @@
 
 #include "rclcpp/rclcpp.hpp"
 
-#include "qrb_ros_arm_service_msgs/srv/arm_service_check_file.hpp"
-#include "qrb_ros_arm_service_msgs/srv/arm_service_save_delete_file.hpp"
+#include "qrb_ros_robot_arm_service_msgs/srv/arm_service_check_file.hpp"
+#include "qrb_ros_robot_arm_service_msgs/srv/arm_service_save_delete_file.hpp"
 
-#include "qrb_arm_manager/arm_manager_interface.hpp"
+#include "qrb_robot_arm_manager/arm_manager_interface.hpp"
 
 namespace qrb_ros
 {
@@ -18,8 +18,8 @@ namespace arm_service
 class PoseCompensationFileServer : public rclcpp::Node
 {
 public:
-  using ArmServiceCheckFile = qrb_ros_arm_service_msgs::srv::ArmServiceCheckFile;
-  using ArmServiceSaveDeleteFile = qrb_ros_arm_service_msgs::srv::ArmServiceSaveDeleteFile;
+  using ArmServiceCheckFile = qrb_ros_robot_arm_service_msgs::srv::ArmServiceCheckFile;
+  using ArmServiceSaveDeleteFile = qrb_ros_robot_arm_service_msgs::srv::ArmServiceSaveDeleteFile;
 
   explicit PoseCompensationFileServer(const rclcpp::NodeOptions& options);
 

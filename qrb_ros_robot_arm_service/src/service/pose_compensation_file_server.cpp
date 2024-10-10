@@ -30,7 +30,7 @@ PoseCompensationFileServer::PoseCompensationFileServer(const rclcpp::NodeOptions
 }
 
 void PoseCompensationFileServer::check_file_cb_(
-    const std::shared_ptr<rmw_request_id_t> /**request_header**/,
+    const std::shared_ptr<rmw_request_id_t>,
     const std::shared_ptr<ArmServiceCheckFile::Request> request,
     std::shared_ptr<ArmServiceCheckFile::Response> response)
 {
@@ -39,7 +39,7 @@ void PoseCompensationFileServer::check_file_cb_(
 }
 
 void PoseCompensationFileServer::save_delete_file_cb_(
-    const std::shared_ptr<rmw_request_id_t> /**request_header**/,
+    const std::shared_ptr<rmw_request_id_t>,
     const std::shared_ptr<ArmServiceSaveDeleteFile::Request> request,
     std::shared_ptr<ArmServiceSaveDeleteFile::Response> response)
 {

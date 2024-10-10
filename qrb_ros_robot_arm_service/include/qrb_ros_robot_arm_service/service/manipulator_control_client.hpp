@@ -16,7 +16,7 @@
 #include "qrb_ros_manipulator_msgs/srv/manipulator_claw_control.hpp"
 #include "qrb_ros_manipulator_msgs/srv/manipulator_claw_get_status.hpp"
 
-#include "qrb_arm_manager/arm_manager_interface.hpp"
+#include "qrb_robot_arm_manager/arm_manager_interface.hpp"
 
 namespace qrb_ros
 {
@@ -65,15 +65,20 @@ private:
   const std::string claw_control_srv_name_ = "manipulator_claw_control";
   const std::string claw_get_status_srv_name_ = "manipulator_claw_get_status";
 
-  bool get_control_mode_func_(qrb::arm_manager::ManipulatorGetControlMode&);
-  bool set_control_mode_func_(qrb::arm_manager::ManipulatorSetControlMode&);
-  bool get_joint_pose_func_(qrb::arm_manager::ManipulatorGetJointPose&);
-  bool move_joint_pose_func_(qrb::arm_manager::ManipulatorMoveJointPose&);
-  bool get_tcp_pose_func_(qrb::arm_manager::ManipulatorGetTcpPose&);
-  bool move_tcp_pose_func_(qrb::arm_manager::ManipulatorMoveTcpPose&);
-  bool check_target_reachable_func_(qrb::arm_manager::ManipulatorTargetReachable&);
-  bool get_claw_status_func_(qrb::arm_manager::ManipulatorClawGetStatus&);
-  bool control_claw_func_(qrb::arm_manager::ManipulatorClawControl&);
+  bool get_control_mode_func_(qrb::arm_manager::ManipulatorGetControlMode&,
+                              std::chrono::milliseconds);
+  bool set_control_mode_func_(qrb::arm_manager::ManipulatorSetControlMode&,
+                              std::chrono::milliseconds);
+  bool get_joint_pose_func_(qrb::arm_manager::ManipulatorGetJointPose&, std::chrono::milliseconds);
+  bool move_joint_pose_func_(qrb::arm_manager::ManipulatorMoveJointPose&,
+                             std::chrono::milliseconds);
+  bool get_tcp_pose_func_(qrb::arm_manager::ManipulatorGetTcpPose&, std::chrono::milliseconds);
+  bool move_tcp_pose_func_(qrb::arm_manager::ManipulatorMoveTcpPose&, std::chrono::milliseconds);
+  bool check_target_reachable_func_(qrb::arm_manager::ManipulatorTargetReachable&,
+                                    std::chrono::milliseconds);
+  bool get_claw_status_func_(qrb::arm_manager::ManipulatorClawGetStatus&,
+                             std::chrono::milliseconds);
+  bool control_claw_func_(qrb::arm_manager::ManipulatorClawControl&, std::chrono::milliseconds);
 };
 }  // namespace arm_service
 }  // namespace qrb_ros
