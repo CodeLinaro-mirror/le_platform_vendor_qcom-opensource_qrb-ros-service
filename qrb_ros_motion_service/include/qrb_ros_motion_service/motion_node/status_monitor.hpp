@@ -10,6 +10,7 @@
 
 #include "qrb_ros_robot_base_msgs/msg/charger_cmd.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
+#include "qrb_ros_amr_msgs/msg/amr_status.hpp"
 
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
 
@@ -26,12 +27,28 @@ public:
 
   ~StatusMonitorSubscriber();
 
+  // TODO AMR status
+  const static int IN_ACTIVE = 1;
+  const static int IDLE = 2;
+  const static int READY = 3;
+  const static int ON_AE = 4;
+  const static int ON_FOLLOW_PATH = 5;
+  const static int FOLLOW_PATH_WAIT = 6;
+  const static int ON_P2PNAV = 7;
+  const static int P2PNAV_WAIT = 8;
+  const static int ON_LOW_POWER = 9;
+  const static int LOW_POWER_CHARGING = 10;
+  const static int ON_ERROR = 11;
+  const static int ON_LOW_POWER_ERROR = 12;
+  const static int ON_ME = 13;
+  const static int ME_DONE = 14;
+
 private:
-  void create_subscriber();
+  void create_status_subscriber();
 
   // TODO -- exception subscriber
 
-  // TODO -- amr state subscriber
+  void amr_status_subscriber_callback(const qrb_ros_amr_msgs::msg::AMRStatus::SharedPtr msg);
 
   void charging_subscriber_callback(const qrb_ros_robot_base_msgs::msg::ChargerCmd::SharedPtr msg);
 

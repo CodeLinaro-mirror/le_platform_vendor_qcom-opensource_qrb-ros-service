@@ -25,16 +25,23 @@ void MotionController::init()
 
   node_ = std::make_shared<rclcpp::Node>("motion_service");
 
+  node_->declare_parameter<std::string>("pose_plugin", "odom");
+  std::string pose_value;
+  node_->get_parameter("pose_plugin", pose_value);
+  RCLCPP_INFO(logger_, "Parameter pose_plugin value: %s", pose_value.c_str());
+
   motion_service_proxy_ = std::make_shared<MotionServiceProxy>();
 
-  // tf_subscriber_ =
-  //   std::make_shared<TFSubscriber>(node_, motion_service_proxy_);
-
-  odom_subscriber_ = std::make_shared<OdomSubscriber>(node_, motion_service_proxy_);
+  if (pose_value.compare("tf") == 0) {
+    tf_subscriber_ =
+      std::make_shared<TFSubscriber>(node_, motion_service_proxy_);
+  } else {
+    odom_subscriber_ = std::make_shared<OdomSubscriber>(node_, motion_service_proxy_);
+  }
 
   path_publisher_ = std::make_shared<PathPublisher>(node_, motion_service_proxy_);
 
-  // status_monitor_subscriber_ = std::make_shared<StatusMonitor>(node_, motion_service_proxy_);
+  status_monitor_subscriber_ = std::make_shared<StatusMonitorSubscriber>(node_, motion_service_proxy_);
 
   motion_publisher_ = std::make_shared<MotionPublisher>(node_, motion_service_proxy_);
 

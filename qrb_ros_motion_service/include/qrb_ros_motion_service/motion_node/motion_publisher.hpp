@@ -38,6 +38,10 @@ private:
 
   void publish_motion_status(MotionStatus& motion_status);
 
+  void reset_motion_velocity();
+
+  void reset_motion_status();
+
   std::shared_ptr<rclcpp::Node> node_handler_{ nullptr };
   std::shared_ptr<MotionServiceProxy> motion_service_proxy_{ nullptr };
   std::shared_ptr<rclcpp::Publisher<Twist>> twist_publisher_{ nullptr };

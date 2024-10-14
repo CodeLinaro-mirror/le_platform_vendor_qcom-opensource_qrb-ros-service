@@ -25,7 +25,7 @@ ament_auto_find_build_dependencies()
 ament_auto_add_executable(motion_service
   src/main.cpp
   src/motion_controller.cpp
-  # src/motion_node/status_monitor.cpp
+  src/motion_node/status_monitor.cpp
   src/motion_node/odom_subscriber.cpp
   src/motion_node/tf_subscriber.cpp
   src/motion_node/path_publisher.cpp

@@ -210,8 +210,6 @@ void MotionServiceProxy::register_motion_velocity_callback(publish_twist_func_t 
 
 void MotionServiceProxy::notify_motion_velocity(motion_velocity velocity)
 {
-  RCLCPP_INFO(logger_, "notify_motion_velocity");
-
   geometry_msgs::msg::Twist twist;
   twist.linear.x = velocity.line_velocity;
   twist.linear.y = 0;
@@ -219,9 +217,6 @@ void MotionServiceProxy::notify_motion_velocity(motion_velocity velocity)
   twist.angular.x = 0;
   twist.angular.y = 0;
   twist.angular.z = velocity.angle_velocity;
-
-  RCLCPP_INFO(logger_, "notify_motion_velocity(%.2f, %.2f, %.2f)", twist.linear.x, twist.linear.y,
-      twist.angular.z);
 
   if (twist_cb_ != nullptr) {
     twist_cb_(twist);
@@ -236,7 +231,6 @@ void MotionServiceProxy::register_motion_status_callback(publish_motion_status_f
 
 void MotionServiceProxy::notify_motion_status(bool on_motion)
 {
-  RCLCPP_INFO(logger_, "notify_motion_status");
   qrb_ros_motion_msgs::msg::MotionStatus motion_status;
   motion_status.on_motion = on_motion;
 
