@@ -78,9 +78,9 @@ void ExceptionSubscriber::developer_mode_callback(const std_msgs::msg::Int16::Co
   int16_t val = msg->data;
   RCLCPP_INFO(logger_,"developer_mode_callback, val=%d", val);
   if (val == 1) {
-    //navigation_service_->set_developer_mode(true);
+    navigation_service_->set_developer_mode(true);
   } else {
-    //navigation_service_->set_developer_mode(false);
+    navigation_service_->set_developer_mode(false);
   }
 }
 } // namespace navigation

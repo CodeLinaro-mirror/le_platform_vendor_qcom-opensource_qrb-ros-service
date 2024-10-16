@@ -19,6 +19,13 @@
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
 
+#include "qrb_navigation_manager/mannual_marker.hpp"
+#include "qrb_navigation_manager/follow_path_planner.hpp"
+#include "qrb_navigation_manager/global_path_planner.hpp"
+#include "qrb_navigation_manager/local_path_planner.hpp"
+#include "qrb_navigation_manager/nav_planner.hpp"
+#include "qrb_navigation_manager/pid_controller.hpp"
+
 using Path = nav_msgs::msg::Path;
 using PoseStamped = geometry_msgs::msg::PoseStamped;
 using NavigateToPose = nav2_msgs::action::NavigateToPose;
@@ -46,23 +53,6 @@ typedef std::function<void(nav_2d_msgs::msg::Twist2D &twist)>
     get_robot_velocity_func_t;
 typedef std::function<void(point_2d &p)> get_current_point_func_t;
 
-struct narrow_area {
-  double point1_x;
-  double point1_y;
-  double point2_x;
-  double point2_y;
-  double point3_x;
-  double point3_y;
-  double point4_x;
-  double point4_y;
-};
-
-struct narrow_info {
-  uint8_t id;
-  narrow_area area;
-  std::shared_ptr<point_2d> marked_point1;
-  std::shared_ptr<point_2d> marked_point2;
-};
 
 /**
  * @class navigation_controller::NavigationService
@@ -95,8 +85,7 @@ public:
 
   // FollowPathActionServer
   uint64_t request_follow_path(Path path);
-  uint64_t request_follow_path(uint32_t goal,
-                               std::vector<uint32_t> &passing_ids);
+  uint64_t request_follow_path(uint32_t goal, std::vector<uint32_t> &passing_ids);
   uint32_t get_passing_waypoint_id(point_2d &current_point);
   bool request_stop_follow_path_navigation();
   void register_navigation_callback(navigation_completed_func_t cb);
@@ -130,6 +119,7 @@ public:
   // ExceptionSubscriber
   void handle_amr_exception(bool exception);
   void handle_emergency(bool enter);
+  void set_developer_mode(bool val);
 
   // NavigationPathServiceServer
   bool compute_follow_path(bool use_start, uint32_t start, uint32_t goal,
@@ -142,6 +132,27 @@ public:
   bool compute_p2p_path(bool use_start, geometry_msgs::msg::PoseStamped &start,
                         geometry_msgs::msg::PoseStamped &goal,
                         nav_msgs::msg::Path &path);
+
+private:
+  void init();
+
+  std::string local_conf_path_ = "navigator/config/local_costmap.yaml";
+  std::string global_conf_path_ = "navigator/config/global_costmap.yaml";
+
+  std::shared_ptr<MannualMarker> mannual_marker_;
+  std::shared_ptr<FollowPathPlanner> follow_path_planner_;
+  std::shared_ptr<GlobalPathPlanner> global_path_planner_;
+  std::shared_ptr<NarrowPathPlanner> narrow_path_planner_;
+  std::shared_ptr<LocalPathPlanner> local_path_planner_;
+  std::shared_ptr<NavPlanner> algorithm_;
+  std::shared_ptr<CostMap2DROS> local_cost_map_generator_;
+  std::shared_ptr<CostMap2DROS> global_cost_map_generator_;
+  std::shared_ptr<CostMap2DROS> global_static_cost_map_generator_;
+  std::shared_ptr<PidController> robot_ctrl_;
+  std::shared_ptr<VirtualPathManager> manager_;
+  std::shared_ptr<ReducedTwistServiceClient> twist_client_;
+
+  rclcpp::Logger logger_{rclcpp::get_logger("navigation_service")};
 };
 } // namespace navigation_manager
 } // namespace qrb
