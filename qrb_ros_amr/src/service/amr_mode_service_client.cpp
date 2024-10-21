@@ -21,7 +21,7 @@ AMRModeServiceClient::AMRModeServiceClient(
   : Node("amr_mode", options),
   amr_manager_(amr_manager)
 {
-  client_ = this->create_client<SetControlMode>("set_control_mode");
+  client_ = this->create_client<SetBaseControlMode>("set_control_mode");
   execute_result_ = false;
 
   change_mode_callback_ = [&](uint8_t mode) {
@@ -35,7 +35,7 @@ AMRModeServiceClient::~AMRModeServiceClient()
 }
 
 void AMRModeServiceClient::send_request(
-    const SetControlMode::Request::SharedPtr request)
+    const SetBaseControlMode::Request::SharedPtr request)
 {
   while (!client_->wait_for_service(1s)) {
     if (!rclcpp::ok()) {
@@ -45,7 +45,7 @@ void AMRModeServiceClient::send_request(
     RCLCPP_INFO(logger_, "service not available, waiting again...");
   }
   using ServiceResponseFuture =
-      rclcpp::Client<SetControlMode>::SharedFuture;
+      rclcpp::Client<SetBaseControlMode>::SharedFuture;
   auto response_received_callback = [this](ServiceResponseFuture future) {
     std::unique_lock<std::mutex> lck(mtx_);
     auto result = future.get();
@@ -60,7 +60,7 @@ void AMRModeServiceClient::send_request(
 bool AMRModeServiceClient::change_mode(uint8_t mode)
 {
   RCLCPP_INFO(logger_, "change mode: %d", mode);
-  auto request = std::make_shared<SetControlMode::Request>();
+  auto request = std::make_shared<SetBaseControlMode::Request>();
   request->mode = mode;
   send_request(request);
   return execute_result_;
