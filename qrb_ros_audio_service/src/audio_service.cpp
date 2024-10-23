@@ -36,6 +36,43 @@ AudioServer::AudioServer(const rclcpp::NodeOptions & options)
   rclcpp::on_shutdown(std::bind(&AudioServer::shutdown_callback, this));
 }
 
+bool AudioServer::handle_va(VoiceActivationInfo* va_info, uint32_t* stream, std::string cmd_str)
+{
+  bool ret = false;
+  AudioManager* am = AudioManager::getInstance();
+  AudioManagerCommand cmd = audio_manager_cmd_name.at(cmd_str);
+
+  if (cmd == AudioManagerCommand::START) {
+    qrb::audio_manager::VaInfoStruct info = {
+      .sound_model_file = va_info->sound_model_file,
+      .num_phrases = va_info->num_phrases,
+      .phrase_hex_data = va_info->phrase_hex_data,
+      .second_stage_conf = va_info->second_stage_conf,
+      .user_hex_data = va_info->user_hex_data,
+      .sample_rate = va_info->sample_rate,
+      .channels = va_info->channels,
+      .opaque_enabled = va_info->opaque_enabled,
+      .lab_enabled = va_info->lab_enabled,
+      .lab_duration = va_info->lab_duration,
+      .pre_roll_duration = va_info->pre_roll_duration,
+      .history_buffer_duration = va_info->history_buffer_duration,
+      .vendor_uuid = va_info->vendor_uuid,
+      .publish_topic_name = va_info->publish_topic_name,
+      .user_defined_model = va_info->user_defined_model,
+    };
+
+    uint32_t va_handle = am->create_voice_activation_stream(&info);
+    ret = am->start_stream(va_handle);
+    if (ret) {
+      *stream = va_handle;
+    }
+  } else if (cmd == AudioManagerCommand::STOP) {
+    ret = am->stop_stream(*stream);
+    am->release_stream(*stream);
+  }
+  return ret;
+}
+
 void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> request_header,
     const std::shared_ptr<AudioService::Request> request,
     std::shared_ptr<AudioService::Response> response)
@@ -43,8 +80,23 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
   (void)request_header;
 
   RCLCPP_INFO(this->get_logger(), "received service call");
+  std::string type = request->type;
+  std::string command = request->command;
+  bool ret = false;
 
-  auto ret = false;
+  if (audio_manager_cmd_name.count(command) == 0) {
+    RCLCPP_ERROR(this->get_logger(), "command paramter is invalid");
+    response->success = false;
+    return;
+  }
+
+  if (type == "voice_activation") {
+    uint32_t stream = request->stream_handle;
+    ret = handle_va(&(request->va_info), &stream, command);
+    response->stream_handle = (ret)?stream:0;
+    response->success = ret;
+    return;
+  }
 
   auto channels = request->audio_info.channels;
   auto sample_rate = request->audio_info.sample_rate;
@@ -52,8 +104,6 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
   auto bitrate = request->audio_info.bitrate;
   auto coding_format = request->audio_info.coding_format;
 
-  auto command = request->command;
-  auto type = request->type;
   auto source = request->source;
   auto volume = request->volume;
   auto repeat = request->repeat;

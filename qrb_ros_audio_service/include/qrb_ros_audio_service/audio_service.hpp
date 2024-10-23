@@ -10,6 +10,7 @@
 #include "qrb_ros_audio_service_msgs/srv/audio_request.hpp"
 
 using AudioService = qrb_ros_audio_service_msgs::srv::AudioRequest;
+using VoiceActivationInfo = qrb_ros_audio_service_msgs::msg::VoiceActivationInfo;
 
 namespace qrb_ros
 {
@@ -28,6 +29,8 @@ private:
       const std::shared_ptr<AudioService::Request> request,
       std::shared_ptr<AudioService::Response> response);
   void shutdown_callback();
+
+  bool handle_va(VoiceActivationInfo* va_info, uint32_t* stream, std::string cmd);
 };
 
 }  // namespace audio_service
