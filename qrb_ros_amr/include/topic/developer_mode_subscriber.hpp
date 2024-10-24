@@ -45,6 +45,7 @@ enum class DEBUG_MSG
   Return_Charging_Finish = 18,
   AMR_Exception = 19,
   AMR_Normal = 20,
+  Relocalization_Pass = 21,
 };
 
 class StringUtil
@@ -66,53 +67,56 @@ public:
       case DEBUG_MSG::AE:
         str = "AE";
         break;
-        case DEBUG_MSG::ME_Finish:
+      case DEBUG_MSG::ME_Finish:
         str = "ME_Finish";
         break;
-        case DEBUG_MSG::AE_Finish:
+      case DEBUG_MSG::AE_Finish:
         str = "AE_Finish";
         break;
-        case DEBUG_MSG::ME_Completed:
+      case DEBUG_MSG::ME_Completed:
         str = "ME_Completed";
         break;
-        case DEBUG_MSG::P2PNav:
+      case DEBUG_MSG::P2PNav:
         str = "P2PNav";
         break;
-        case DEBUG_MSG::FollowPath:
+      case DEBUG_MSG::FollowPath:
         str = "FollowPath";
         break;
-        case DEBUG_MSG::Pause:
+      case DEBUG_MSG::Pause:
         str = "Pause";
         break;
-        case DEBUG_MSG::Resume:
+      case DEBUG_MSG::Resume:
         str = "Resume";
         break;
-        case DEBUG_MSG::Cancel:
+      case DEBUG_MSG::Cancel:
         str = "Cancel";
         break;
-        case DEBUG_MSG::P2PNav_Finish:
+      case DEBUG_MSG::P2PNav_Finish:
         str = "P2PNav_Finish";
         break;
-        case DEBUG_MSG::FollowPath_Finish:
+      case DEBUG_MSG::FollowPath_Finish:
         str = "FollowPath_Finish";
         break;
-        case DEBUG_MSG::Low_Power:
+      case DEBUG_MSG::Low_Power:
         str = "Low_Power";
         break;
-        case DEBUG_MSG::Normal_Power:
+      case DEBUG_MSG::Normal_Power:
         str = "Normal_Power";
         break;
-        case DEBUG_MSG::Return_Charging:
+      case DEBUG_MSG::Return_Charging:
         str = "Return_Charging";
         break;
-        case DEBUG_MSG::Return_Charging_Finish:
+      case DEBUG_MSG::Return_Charging_Finish:
         str = "Return_Charging_Finish";
         break;
-        case DEBUG_MSG::AMR_Exception:
+      case DEBUG_MSG::AMR_Exception:
         str = "AMR_Exception";
         break;
-        case DEBUG_MSG::AMR_Normal:
+      case DEBUG_MSG::AMR_Normal:
         str = "AMR_Normal";
+        break;
+	  case DEBUG_MSG::Relocalization_Pass:
+        str = "Relocalization_Pass";
         break;
       default:
         str = "Not support debug command";

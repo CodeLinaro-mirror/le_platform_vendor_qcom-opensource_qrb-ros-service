@@ -97,6 +97,7 @@ void DeveloperModeSubscriber::send_debug_message(int msg)
      {
       float battery_vol = 24;
       tansporter_->notify_battery_changed(battery_vol);
+      amr_manager_->process_event(Message::NORMAL_POWER);
       break;
      }
      case DEBUG_MSG::Return_Charging:
@@ -113,6 +114,9 @@ void DeveloperModeSubscriber::send_debug_message(int msg)
      }
      case DEBUG_MSG::AMR_Normal:
       amr_manager_->process_event(Message::AMR_NORMAL);
+      break;
+     case DEBUG_MSG::Relocalization_Pass:
+      amr_manager_->process_event(Message::RELOCALIZATION_PASS);
       break;
     default:
       RCLCPP_ERROR(logger_,"Not support debug message = %d", msg);
