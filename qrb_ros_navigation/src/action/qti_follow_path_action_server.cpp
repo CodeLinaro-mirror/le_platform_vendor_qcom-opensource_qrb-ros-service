@@ -226,7 +226,9 @@ QTIFollowPathActionServer::get_passing_waypoint_id(point_2d &current_point) {
   }
 
   uint32_t id = navigation_service_->get_passing_waypoint_id(current_point);
-  RCLCPP_INFO(logger_, "Find passing through waypoint(%d)", id);
+  if (id != 0) {
+    RCLCPP_INFO(logger_, "Find passing through waypoint(%d)", id);
+  }
   return id;
 }
 } // namespace navigation
