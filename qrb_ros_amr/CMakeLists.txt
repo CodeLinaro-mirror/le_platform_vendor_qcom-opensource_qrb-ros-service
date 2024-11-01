@@ -32,6 +32,8 @@ include_directories(
     ${PROJECT_SOURCE_DIR}/include/action
     ${PROJECT_SOURCE_DIR}/include/amr_manager/
     ${EIGEN3_INCLUDE_DIRS}
+    ${CMAKE_SYSROOT}/usr/include/qrb_amr_manager/
+    ${CMAKE_SYSROOT}/usr/include/qrb_amr_manager/include/
     )
 include_directories(${JSON_INC_PATH})
 

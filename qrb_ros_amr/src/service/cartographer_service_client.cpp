@@ -220,10 +220,10 @@ bool CartographerServiceClient::send_and_wait_for_response2(
   cv_.wait(lck);
 
   if (virtual_path_response_result_ > 0) {
-    RCLCPP_INFO(logger_, "api is excuted successful");
+    RCLCPP_INFO(logger_, "handle virutla path successful");
     return true;
   }
-  RCLCPP_ERROR(logger_, "api is excuted failed");
+  RCLCPP_ERROR(logger_, "handle virutla path failed");
   return false;
 }
 }  // namespace amr

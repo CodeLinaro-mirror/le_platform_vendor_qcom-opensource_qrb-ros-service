@@ -13,7 +13,7 @@
 #include "amr_manager.hpp"
 #include "qrb_ros_robot_base_msgs/srv/set_control_mode.hpp"
 
-using SetControlMode = qrb_ros_robot_base_msgs::srv::SetControlMode;
+using SetBaseControlMode = qrb_ros_robot_base_msgs::srv::SetControlMode;
 using namespace qrb::amr_manager;
 
 namespace qrb_ros
@@ -33,7 +33,7 @@ enum class AMRControlMode
 class AMRModeServiceClient : public rclcpp::Node
 {
 private:
-  rclcpp::Client<SetControlMode>::SharedPtr client_;
+  rclcpp::Client<SetBaseControlMode>::SharedPtr client_;
   std::shared_ptr<AMRManager> amr_manager_;
   std::mutex mtx_;
   std::condition_variable cv_;
@@ -41,7 +41,7 @@ private:
   qrb::amr_manager::change_mode_func_t change_mode_callback_;
   rclcpp::Logger logger_{ rclcpp::get_logger("amr_mode_service_client") };
 
-  void send_request(const SetControlMode::Request::SharedPtr request);
+  void send_request(const SetBaseControlMode::Request::SharedPtr request);
 
 public:
   bool change_mode(uint8_t mode);
