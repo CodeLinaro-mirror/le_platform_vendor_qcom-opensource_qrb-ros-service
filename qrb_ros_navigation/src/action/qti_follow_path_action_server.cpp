@@ -165,11 +165,11 @@ void QTIFollowPathActionServer::receive_navigation_callback(uint64_t request_id,
   auto action_result = std::make_shared<QTIFollowPath::Result>();
   if (handle == nullptr) {
     RCLCPP_INFO(logger_, "get server global handle again");
-	handle = server_global_handle_;
-	if (handle == nullptr) {
+    handle = server_global_handle_;
+    if (handle == nullptr) {
       RCLCPP_INFO(logger_, "server global handle is nullptr");
       return;
-	}
+    }
   }
 
   if (result) {
