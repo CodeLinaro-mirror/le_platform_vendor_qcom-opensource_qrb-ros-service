@@ -9,39 +9,40 @@ namespace qrb_ros
 {
 namespace arm_service
 {
-ArmRecordPlaybackActionServer::ArmRecordPlaybackActionServer(const rclcpp::NodeOptions& options)
+ArmRecordPlaybackActionServer::ArmRecordPlaybackActionServer(const rclcpp::NodeOptions & options)
   : Node("arm_service_record_playback_action_server", options)
 {
   this->callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   rclcpp::SubscriptionOptions sub_options;
   sub_options.callback_group = this->callback_group_;
 
-  this->arm_record_server_ = rclcpp_action::create_server<ArmServiceRecord>(
-      this, this->arm_record_action_name_,
-      std::bind(&ArmRecordPlaybackActionServer::arm_record_handle_goal_, this, _1, _2),
-      std::bind(&ArmRecordPlaybackActionServer::arm_record_handle_cancel_, this, _1),
-      std::bind(&ArmRecordPlaybackActionServer::arm_record_handle_accepted_, this, _1),
-      rcl_action_server_get_default_options(), this->callback_group_);
+  this->arm_record_server_ =
+      rclcpp_action::create_server<ArmServiceRecord>(this, this->arm_record_action_name_,
+          std::bind(&ArmRecordPlaybackActionServer::arm_record_handle_goal_, this, _1, _2),
+          std::bind(&ArmRecordPlaybackActionServer::arm_record_handle_cancel_, this, _1),
+          std::bind(&ArmRecordPlaybackActionServer::arm_record_handle_accepted_, this, _1),
+          rcl_action_server_get_default_options(), this->callback_group_);
 
-  this->arm_playback_server_ = rclcpp_action::create_server<ArmServicePlayback>(
-      this, this->arm_playback_action_name_,
-      std::bind(&ArmRecordPlaybackActionServer::arm_playback_handle_goal_, this, _1, _2),
-      std::bind(&ArmRecordPlaybackActionServer::arm_playback_handle_cancel_, this, _1),
-      std::bind(&ArmRecordPlaybackActionServer::arm_playback_handle_accepted_, this, _1),
-      rcl_action_server_get_default_options(), this->callback_group_);
+  this->arm_playback_server_ =
+      rclcpp_action::create_server<ArmServicePlayback>(this, this->arm_playback_action_name_,
+          std::bind(&ArmRecordPlaybackActionServer::arm_playback_handle_goal_, this, _1, _2),
+          std::bind(&ArmRecordPlaybackActionServer::arm_playback_handle_cancel_, this, _1),
+          std::bind(&ArmRecordPlaybackActionServer::arm_playback_handle_accepted_, this, _1),
+          rcl_action_server_get_default_options(), this->callback_group_);
 
-  qrb::arm_manager::ArmManager& arm_manager_instance = qrb::arm_manager::ArmManager::get_instance();
+  qrb::arm_manager::ArmManager & arm_manager_instance =
+      qrb::arm_manager::ArmManager::get_instance();
   this->arm_record_playback_instance_ = arm_manager_instance.get_arm_record_playback_instance();
 }
 
 rclcpp_action::GoalResponse ArmRecordPlaybackActionServer::arm_record_handle_goal_(
-    const rclcpp_action::GoalUUID&, std::shared_ptr<const ArmServiceRecord::Goal> goal)
+    const rclcpp_action::GoalUUID &,
+    std::shared_ptr<const ArmServiceRecord::Goal> goal)
 {
-  RCLCPP_INFO_STREAM(this->get_logger(), "received goal request with manipulator_id: "
-                                             << goal->manipulator_id
-                                             << ", command: " << goal->command
-                                             << ", record_id: " << (int)goal->record_id
-                                             << ", sample rate: " << goal->sample_rate);
+  RCLCPP_INFO_STREAM(this->get_logger(),
+      "received goal request with manipulator_id: "
+          << goal->manipulator_id << ", command: " << goal->command
+          << ", record_id: " << (int)goal->record_id << ", sample rate: " << goal->sample_rate);
   if (goal->command == ArmServiceRecord::Goal::CMD_TEACHING_RECORD) {
     this->record_cmd_ = (uint8_t)qrb::arm_manager::ArmRecordCommand::CMD_TEACHING_RECORD;
   } else if (goal->command == ArmServiceRecord::Goal::CMD_CONTROLLING_RECORD) {
@@ -74,16 +75,17 @@ void ArmRecordPlaybackActionServer::arm_record_handle_accepted_(
   qrb::arm_manager::ActionUuid uuid{ goal_handle->get_goal_id() };
   auto arg = std::make_shared<qrb::arm_manager::StartArmRecordArg>();
   *arg = { this->record_cmd_, uuid, goal_handle->get_goal()->record_id,
-           goal_handle->get_goal()->sample_rate, callback };
+    goal_handle->get_goal()->sample_rate, callback };
   this->arm_record_playback_instance_->start_arm_record(arg);
 }
 
 rclcpp_action::GoalResponse ArmRecordPlaybackActionServer::arm_playback_handle_goal_(
-    const rclcpp_action::GoalUUID&, std::shared_ptr<const ArmServicePlayback::Goal> goal)
+    const rclcpp_action::GoalUUID &,
+    std::shared_ptr<const ArmServicePlayback::Goal> goal)
 {
-  RCLCPP_INFO_STREAM(this->get_logger(), "received goal request with manipulator_id: "
-                                             << goal->manipulator_id
-                                             << ", record_id: " << goal->record_id);
+  RCLCPP_INFO_STREAM(this->get_logger(),
+      "received goal request with manipulator_id: " << goal->manipulator_id
+                                                    << ", record_id: " << goal->record_id);
   return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
 }
 
@@ -101,8 +103,8 @@ void ArmRecordPlaybackActionServer::arm_playback_handle_accepted_(
   auto callback = std::make_shared<qrb::arm_manager::ArmRecordPlaybackActionCallback>();
   callback->publish_feedback = std::bind(
       &ArmRecordPlaybackActionServer::arm_playback_publish_feedback_, this, goal_handle, _1);
-  callback->publish_result = std::bind(&ArmRecordPlaybackActionServer::arm_playback_publish_result_,
-                                       this, goal_handle, _1);
+  callback->publish_result = std::bind(
+      &ArmRecordPlaybackActionServer::arm_playback_publish_result_, this, goal_handle, _1);
   qrb::arm_manager::ActionUuid uuid{ goal_handle->get_goal_id() };
 
   auto arg = std::make_shared<qrb::arm_manager::StartArmPlaybackArg>();
@@ -119,15 +121,16 @@ bool ArmRecordPlaybackActionServer::arm_record_publish_feedback_(
     feedback->elapsed_time.sec = data.elapsed_time.count() / 1000;
     feedback->elapsed_time.nanosec = (data.elapsed_time.count() % 1000) * 1000 * 1000;
     goal_handle->publish_feedback(std::move(feedback));
-    RCLCPP_INFO_STREAM(this->get_logger(),
-                       "publish feedback: time: " << data.elapsed_time.count() << "ms");
+    RCLCPP_INFO_STREAM(
+        this->get_logger(), "publish feedback: time: " << data.elapsed_time.count() << "ms");
     return true;
   }
   return false;
 }
 
 bool ArmRecordPlaybackActionServer::arm_record_publish_result_(
-    const std::shared_ptr<GoalHandleArmServiceRecord> goal_handle, bool result)
+    const std::shared_ptr<GoalHandleArmServiceRecord> goal_handle,
+    bool result)
 {
   if (rclcpp::ok()) {
     auto action_result = std::make_shared<ArmServiceRecord::Result>();
@@ -137,7 +140,11 @@ bool ArmRecordPlaybackActionServer::arm_record_publish_result_(
       RCLCPP_INFO(this->get_logger(), "goal canceled");
     } else {
       goal_handle->succeed(action_result);
-      RCLCPP_INFO(this->get_logger(), "goal succeeded");
+      if (result) {
+        RCLCPP_INFO(this->get_logger(), "goal succeeded");
+      } else {
+        RCLCPP_INFO(this->get_logger(), "goal failed");
+      }
     }
 
     return true;
@@ -154,14 +161,15 @@ bool ArmRecordPlaybackActionServer::arm_playback_publish_feedback_(
     feedback->elapsed_time.sec = data.elapsed_time.count() / 1000;
     feedback->elapsed_time.nanosec = (data.elapsed_time.count() % 1000) * 1000 * 1000;
     goal_handle->publish_feedback(std::move(feedback));
-    RCLCPP_INFO_STREAM(this->get_logger(),
-                       "publish feedback: time: " << data.elapsed_time.count() << "ms");
+    RCLCPP_INFO_STREAM(
+        this->get_logger(), "publish feedback: time: " << data.elapsed_time.count() << "ms");
     return true;
   }
   return false;
 }
 bool ArmRecordPlaybackActionServer::arm_playback_publish_result_(
-    const std::shared_ptr<GoalHandleArmServicePlayback> goal_handle, bool result)
+    const std::shared_ptr<GoalHandleArmServicePlayback> goal_handle,
+    bool result)
 {
   if (rclcpp::ok()) {
     auto action_result = std::make_shared<ArmServicePlayback::Result>();
@@ -171,7 +179,11 @@ bool ArmRecordPlaybackActionServer::arm_playback_publish_result_(
       RCLCPP_INFO(this->get_logger(), "goal canceled");
     } else {
       goal_handle->succeed(action_result);
-      RCLCPP_INFO(this->get_logger(), "goal succeeded");
+      if (result) {
+        RCLCPP_INFO(this->get_logger(), "goal succeeded");
+      } else {
+        RCLCPP_INFO(this->get_logger(), "goal failed");
+      }
     }
 
     return true;

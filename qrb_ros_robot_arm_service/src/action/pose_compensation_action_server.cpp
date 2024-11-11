@@ -9,30 +9,32 @@ namespace qrb_ros
 {
 namespace arm_service
 {
-PoseCompensationActionServer::PoseCompensationActionServer(const rclcpp::NodeOptions& options)
+PoseCompensationActionServer::PoseCompensationActionServer(const rclcpp::NodeOptions & options)
   : Node("arm_service_pose_compensation_action_server", options)
 {
   this->callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   rclcpp::SubscriptionOptions sub_options;
   sub_options.callback_group = this->callback_group_;
 
-  this->pose_compensation_server_ = rclcpp_action::create_server<PoseCompensationAction>(
-      this, this->pose_compensation_action_name_,
+  this->pose_compensation_server_ = rclcpp_action::create_server<PoseCompensationAction>(this,
+      this->pose_compensation_action_name_,
       std::bind(&PoseCompensationActionServer::pose_compensation_handle_goal_, this, _1, _2),
       std::bind(&PoseCompensationActionServer::pose_compensation_handle_cancel_, this, _1),
       std::bind(&PoseCompensationActionServer::pose_compensation_handle_accepted_, this, _1),
       rcl_action_server_get_default_options(), this->callback_group_);
 
-  qrb::arm_manager::ArmManager& arm_manager_instance = qrb::arm_manager::ArmManager::get_instance();
+  qrb::arm_manager::ArmManager & arm_manager_instance =
+      qrb::arm_manager::ArmManager::get_instance();
   this->pose_compensation_instance_ = arm_manager_instance.get_pose_compensation_instance();
 }
 
 rclcpp_action::GoalResponse PoseCompensationActionServer::pose_compensation_handle_goal_(
-    const rclcpp_action::GoalUUID&, std::shared_ptr<const PoseCompensationAction::Goal> goal)
+    const rclcpp_action::GoalUUID &,
+    std::shared_ptr<const PoseCompensationAction::Goal> goal)
 {
-  RCLCPP_INFO_STREAM(this->get_logger(), "received goal request with manipulator_id: "
-                                             << goal->manipulator_id
-                                             << ", pose_id: " << (int)goal->pose_id);
+  RCLCPP_INFO_STREAM(this->get_logger(),
+      "received goal request with manipulator_id: " << goal->manipulator_id
+                                                    << ", pose_id: " << (int)goal->pose_id);
   return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
 }
 
@@ -71,16 +73,17 @@ bool PoseCompensationActionServer::pose_compensation_publish_feedback_(
     feedback->elapsed_time.sec = data.elapsed_time.count() / 1000;
     feedback->elapsed_time.nanosec = (data.elapsed_time.count() % 1000) * 1000 * 1000;
     goal_handle->publish_feedback(std::move(feedback));
-    RCLCPP_INFO_STREAM(this->get_logger(),
-                       "publish feedback: time: " << data.elapsed_time.count() << "ms, "
-                                                  << "state: " << (int)data.state);
+    RCLCPP_INFO_STREAM(
+        this->get_logger(), "publish feedback: time: " << data.elapsed_time.count() << "ms, "
+                                                       << "state: " << (int)data.state);
     return true;
   }
   return false;
 }
 
 bool PoseCompensationActionServer::pose_compensation_publish_result_(
-    const std::shared_ptr<GoalHandlePoseCompensationAction> goal_handle, bool result)
+    const std::shared_ptr<GoalHandlePoseCompensationAction> goal_handle,
+    bool result)
 {
   if (rclcpp::ok()) {
     auto action_result = std::make_shared<PoseCompensationAction::Result>();
@@ -90,7 +93,11 @@ bool PoseCompensationActionServer::pose_compensation_publish_result_(
       RCLCPP_INFO(this->get_logger(), "goal canceled");
     } else {
       goal_handle->succeed(action_result);
-      RCLCPP_INFO(this->get_logger(), "goal succeeded");
+      if (result) {
+        RCLCPP_INFO(this->get_logger(), "goal succeeded");
+      } else {
+        RCLCPP_INFO(this->get_logger(), "goal failed");
+      }
     }
     return true;
   }
