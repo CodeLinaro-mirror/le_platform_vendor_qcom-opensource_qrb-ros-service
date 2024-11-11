@@ -24,17 +24,26 @@ private:
   rclcpp::CallbackGroup::SharedPtr callback_group_{ nullptr };
   rclcpp::Service<SensorTask>::SharedPtr task_server_;
 
+  std::mutex task_management_lock_;
   void task_service_callback(const SensorTask::Request::SharedPtr request,
       SensorTask::Response::SharedPtr response);
-  bool register_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
-  bool unregister_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
+  bool start_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
+  bool stop_task(uint32_t task_id, SensorTask::Response::SharedPtr response);
 
   rclcpp::executors::MultiThreadedExecutor::SharedPtr executor_;
   std::map<uint32_t, rclcpp::Node::SharedPtr> components_;
   std::shared_ptr<std::thread> executor_thread_;
 
-  std::map<uint32_t, int> task_use_count_;
-  std::mutex use_count_lock_;
+  bool check_task_dependencies_ready(uint32_t task_id);
+  bool check_task_could_stop(uint32_t task_id);
+  const std::map<uint32_t, std::set<uint32_t>> dependency_map_{
+    { SensorTask::Request::REGISTER_COLLISION_ALERT,
+        { SensorTask::Request::REGISTER_NEAREST_OBJECT_DETECTION } },
+    { SensorTask::Request::REGISTER_ROLLOVER_DETECTION,
+        { SensorTask::Request::REGISTER_IMU_FUSION } },
+    { SensorTask::Request::REGISTER_LOCALIZATION_FUSION,
+        { SensorTask::Request::REGISTER_IMU_FUSION } },
+  };
 };
 
 }  // namespace qrb_ros::sensor_service

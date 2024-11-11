@@ -5,8 +5,8 @@
 
 #include "ament_index_cpp/get_package_prefix.hpp"
 #include "composition_interfaces/srv/load_node.hpp"
-#include "qrb_ros_pms_interface/msg/node_info.hpp"
-#include "qrb_ros_pms_interface/srv/pipeline.hpp"
+#include "qrb_ros_pipeline_manager_msgs/msg/node_info.hpp"
+#include "qrb_ros_pipeline_manager_msgs/srv/pipeline.hpp"
 #include "rclcpp_components/component_manager.hpp"
 
 namespace qrb_ros {
@@ -17,7 +17,7 @@ struct PipelineContainer {
   std::string pipeline_namespace;
   pid_t pid;
   int node_num;
-  std::vector<qrb_ros_pms_interface::msg::NodeInfo> node_info;
+  std::vector<qrb_ros_pipeline_manager_msgs::msg::NodeInfo> node_info;
 };
 
 class PipelineServer : public rclcpp::Node {
@@ -27,9 +27,9 @@ public:
 private:
   rclcpp::CallbackGroup::SharedPtr callback_group_{nullptr};
   void handle_service(
-      const std::shared_ptr<qrb_ros_pms_interface::srv::Pipeline::Request>
+      const std::shared_ptr<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Request>
           request,
-      std::shared_ptr<qrb_ros_pms_interface::srv::Pipeline::Response> response);
+      std::shared_ptr<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Response> response);
 
   int create_container();
 
@@ -37,13 +37,13 @@ private:
 
   bool load_node_to_container(
       PipelineContainer &target_container,
-      const std::shared_ptr<qrb_ros_pms_interface::srv::Pipeline::Request>
+      const std::shared_ptr<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Request>
           request);
 
   std::unordered_map<int, PipelineContainer>
       containers_; // Store container id and their process IDs
 
-  rclcpp::Service<qrb_ros_pms_interface::srv::Pipeline>::SharedPtr service_;
+  rclcpp::Service<qrb_ros_pipeline_manager_msgs::srv::Pipeline>::SharedPtr service_;
 
   int pipeline_num;
 };

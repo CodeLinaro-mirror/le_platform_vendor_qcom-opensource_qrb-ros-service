@@ -6,22 +6,17 @@
 #ifndef NAVIGATION_ACTION_SERVER_NODE_HPP_
 #define NAVIGATION_ACTION_SERVER_NODE_HPP_
 
-#include <mutex>
 #include "navigation_service/navigation_service.hpp"
+#include <mutex>
 
 using namespace qrb::navigation_manager;
 
-namespace qrb_ros
-{
-namespace navigation
-{
+namespace qrb_ros {
+namespace navigation {
 
-class NavigationActionServer : public rclcpp::Node
-{
+class NavigationActionServer : public rclcpp::Node {
 public:
-  NavigationActionServer(
-    std::shared_ptr<NavigationService> & service
-  );
+  NavigationActionServer(std::shared_ptr<NavigationService> &service);
 
   ~NavigationActionServer();
 
@@ -30,9 +25,9 @@ public:
 private:
   void init_server();
 
-  rclcpp_action::GoalResponse handle_goal(
-    const rclcpp_action::GoalUUID& uuid,
-    std::shared_ptr<const NavigateToPose::Goal> goal);
+  rclcpp_action::GoalResponse
+  handle_goal(const rclcpp_action::GoalUUID &uuid,
+              std::shared_ptr<const NavigateToPose::Goal> goal);
 
   rclcpp_action::CancelResponse
   handle_cancel(const std::shared_ptr<GoalHandleNavigate> goal_handle);
@@ -51,6 +46,7 @@ private:
   std::shared_ptr<GoalHandleNavigate> server_global_handle_;
   std::shared_ptr<NavigationService> navigation_service_;
   PoseStamped current_pose_;
+  bool navigating_;
 
   qrb::navigation_manager::navigation_completed_func_t navigation_callback_;
 
@@ -59,9 +55,9 @@ private:
 
   rclcpp::Subscription<PoseStamped>::SharedPtr rviz_subscriber_;
 
-  rclcpp::Logger logger_{ rclcpp::get_logger("navigation_action_server") };
+  rclcpp::Logger logger_{rclcpp::get_logger("navigation_action_server")};
 };
 
-}  // namespace navigation
-}  // namespace qrb_ros
-#endif  // NAVIGATION_ACTION_SERVER_NODE_HPP_
+} // namespace navigation
+} // namespace qrb_ros
+#endif // NAVIGATION_ACTION_SERVER_NODE_HPP_

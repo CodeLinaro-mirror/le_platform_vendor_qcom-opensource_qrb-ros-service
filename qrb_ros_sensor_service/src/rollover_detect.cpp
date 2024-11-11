@@ -14,16 +14,23 @@ RolloverDetect::RolloverDetect(const rclcpp::NodeOptions & options)
 {
   RCLCPP_INFO(get_logger(), "rollover_detect start..");
 
+  roll_threshold_ = this->declare_parameter<double>("roll_threshold", 60);
+  pitch_threshold_ = this->declare_parameter<double>("pitch_threshold", 60);
+  event_interval_ = this->declare_parameter<double>("event_interval", 1);
+
+  if (roll_threshold_ < 0 || roll_threshold_ > 90) {
+    throw std::runtime_error("roll_threshold need in range [0, 90.0]");
+  }
+  if (pitch_threshold_ < 0 || pitch_threshold_ > 90) {
+    throw std::runtime_error("pitch_threshold need in range [0, 90.0]");
+  }
+
   imu_sub_ = this->create_subscription<sensor_msgs::msg::Imu>(
       "imu/data", 10, std::bind(&RolloverDetect::imu_callback, this, std::placeholders::_1));
 
   rollover_event_pub_ =
       this->create_publisher<qrb_ros_sensor_service_interfaces::msg::RolloverEvent>(
           "rollover_event", 10);
-
-  roll_threshold_ = this->declare_parameter<double>("roll_threshold", 60);
-  pitch_threshold_ = this->declare_parameter<double>("pitch_threshold", 60);
-  event_interval_ = this->declare_parameter<double>("event_interval", 1);
 }
 
 RolloverDetect::~RolloverDetect()

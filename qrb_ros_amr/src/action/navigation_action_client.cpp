@@ -199,6 +199,7 @@ void NavigationActionClient::cancel_p2p_navigation()
 void NavigationActionClient::cancel_follow_path()
 {
   is_pausing_ = true;
+  this->waypoint_follow_path_client_ptr_->async_cancel_all_goals();
   this->follow_path_client_ptr_->async_cancel_all_goals();
 }
 
@@ -273,35 +274,39 @@ void NavigationActionClient::p2p_result_callback(const GoalHandleP2P::WrappedRes
 {
   switch (result.code) {
     case rclcpp_action::ResultCode::SUCCEEDED:
-      break;
+    {
+      RCLCPP_INFO(logger_, "Receive P2P result = SUCCEEDED");
+      RCLCPP_INFO(logger_, "[P2P] Goal finished!");
+      CmdActionServer::command_status_completed(true);
+      amr_manager_->process_event(Message::P2PNAV_FINISH);
+      return;
+    }
     case rclcpp_action::ResultCode::ABORTED:
-      {
-        if (is_pausing_) {
-          return;
-        }
-        RCLCPP_ERROR(logger_, "Goal was aborted");
-        CmdActionServer::command_status_completed(false);
-        amr_manager_->process_event(Message::CANCEL);
+    {
+      RCLCPP_INFO(logger_, "Receive P2P result = ABORTED");
+      if (is_pausing_) {
         return;
       }
+      RCLCPP_ERROR(logger_, "Goal(p2p) was aborted");
+      CmdActionServer::command_status_completed(false);
+      amr_manager_->process_event(Message::CANCEL);
+      return;
+    }
     case rclcpp_action::ResultCode::CANCELED:
-      {
-        if (is_pausing_) {
-          return;
-        }
-        RCLCPP_ERROR(logger_, "Goal was canceled");
-        CmdActionServer::command_status_completed(false);
-        amr_manager_->process_event(Message::CANCEL);
+    {
+      RCLCPP_INFO(logger_, "Receive P2P result = CANCELED");
+      if (is_pausing_) {
         return;
       }
+      RCLCPP_ERROR(logger_, "Goal(p2p) was canceled");
+      CmdActionServer::command_status_completed(false);
+      amr_manager_->process_event(Message::CANCEL);
+      return;
+    }
     default:
       RCLCPP_ERROR(logger_, "Unknown result code");
       return;
-    }
-  RCLCPP_INFO(logger_, "[P2P] Goal finished!");
-  CmdActionServer::command_status_completed(true);
-  amr_manager_->process_event(Message::P2PNAV_FINISH);
-  return;
+  }
 }
 
 void NavigationActionClient::follow_goal_response_callback(
@@ -328,35 +333,39 @@ void NavigationActionClient::follow_result_callback(const GoalHandleFollow::Wrap
 {
   switch (result.code) {
     case rclcpp_action::ResultCode::SUCCEEDED:
-      break;
+    {
+      RCLCPP_INFO(logger_, "Receive follow path result = SUCCEEDED");
+      RCLCPP_INFO(logger_, "[FOLLOW_PATH] Goal finished!");
+      CmdActionServer::command_status_completed(true);
+      amr_manager_->process_event(Message::FOLLOW_PATH_FINISH);
+      return;
+    }
     case rclcpp_action::ResultCode::ABORTED:
-      {
-        if (is_pausing_) {
-          return;
-        }
-        RCLCPP_ERROR(logger_, "Goal was aborted");
-        CmdActionServer::command_status_completed(false);
-        amr_manager_->process_event(Message::CANCEL);
+    {
+      RCLCPP_INFO(logger_, "Receive follow path result = ABORTED");
+      if (is_pausing_) {
         return;
       }
+      RCLCPP_ERROR(logger_, "Goal was aborted");
+      CmdActionServer::command_status_completed(false);
+      amr_manager_->process_event(Message::CANCEL);
+      return;
+    }
     case rclcpp_action::ResultCode::CANCELED:
-      {
-        RCLCPP_ERROR(logger_, "Goal was canceled");
-        if (is_pausing_) {
-          return;
-        }
-        CmdActionServer::command_status_completed(false);
-        amr_manager_->process_event(Message::CANCEL);
+    {
+      RCLCPP_INFO(logger_, "Receive follow path result = CANCELED");
+      if (is_pausing_) {
         return;
       }
+      RCLCPP_ERROR(logger_, "Goal(follow path) was canceled");
+      CmdActionServer::command_status_completed(false);
+      amr_manager_->process_event(Message::CANCEL);
+      return;
+    }
     default:
       RCLCPP_ERROR(logger_, "Unknown result code");
       return;
-    }
-  RCLCPP_INFO(logger_, "[FOLLOW_PATH] Goal finished!");
-  CmdActionServer::command_status_completed(true);
-  amr_manager_->process_event(Message::FOLLOW_PATH_FINISH);
-  return;
+  }
 }
 
 void NavigationActionClient::waypoint_follow_goal_response_callback(
@@ -376,7 +385,8 @@ void NavigationActionClient::waypoint_follow_feedback_callback(
   GoalHandleWaypointFollowPath::SharedPtr,
   const std::shared_ptr<const WaypointFollowPath::Feedback> feedback)
 {
-  RCLCPP_DEBUG(logger_, "[WAYPOINT_FOLLOW_PATH] Publish feedback");
+  uint32_t passing_waypoint_id = feedback->passing_waypoint_id;
+  RCLCPP_INFO(logger_, "[WAYPOINT_FOLLOW_PATH] Publish feedback, passing_waypoint_id = %d", passing_waypoint_id);
 }
 
 void NavigationActionClient::waypoint_follow_result_callback(
@@ -384,35 +394,37 @@ void NavigationActionClient::waypoint_follow_result_callback(
 {
   switch (result.code) {
     case rclcpp_action::ResultCode::SUCCEEDED:
-      break;
+    {
+      RCLCPP_INFO(logger_, "[WAYPOINT_FOLLOW_PATH] Goal finished!");
+      CmdActionServer::command_status_completed(true);
+      amr_manager_->process_event(Message::FOLLOW_PATH_FINISH);
+      return;
+    }
     case rclcpp_action::ResultCode::ABORTED:
-      {
-        if (is_pausing_) {
-          return;
-        }
-        RCLCPP_ERROR(logger_, "Goal was aborted");
-        CmdActionServer::command_status_completed(false);
-        amr_manager_->process_event(Message::CANCEL);
+    {
+      if (is_pausing_) {
         return;
       }
+      RCLCPP_ERROR(logger_, "Goal was aborted");
+      CmdActionServer::command_status_completed(false);
+      amr_manager_->process_event(Message::CANCEL);
+      return;
+    }
     case rclcpp_action::ResultCode::CANCELED:
-      {
-        RCLCPP_ERROR(logger_, "Goal was canceled");
-        if (is_pausing_) {
-          return;
-        }
-        CmdActionServer::command_status_completed(false);
-        amr_manager_->process_event(Message::CANCEL);
+    {
+      RCLCPP_INFO(logger_, "Receive wfollow path result = CANCELED");
+      if (is_pausing_) {
         return;
       }
+      RCLCPP_ERROR(logger_, "Goal(wfollow path) was canceled");
+      CmdActionServer::command_status_completed(false);
+      amr_manager_->process_event(Message::CANCEL);
+      return;
+    }
     default:
       RCLCPP_ERROR(logger_, "Unknown result code");
       return;
-    }
-  RCLCPP_INFO(logger_, "[WAYPOINT_FOLLOW_PATH] Goal finished!");
-  CmdActionServer::command_status_completed(true);
-  amr_manager_->process_event(Message::FOLLOW_PATH_FINISH);
-  return;
+  }
 }
 
 void NavigationActionClient::navigate_to_charging()
@@ -470,7 +482,7 @@ void NavigationActionClient::charging_station_result_callback(const GoalHandleP2
       RCLCPP_ERROR(logger_, "Goal was aborted");
       break;
     case rclcpp_action::ResultCode::CANCELED:
-      RCLCPP_ERROR(logger_, "Goal was canceled");
+      RCLCPP_ERROR(logger_, "Goal(charging) was canceled");
       break;
     default:
       RCLCPP_ERROR(logger_, "Unknown result code");

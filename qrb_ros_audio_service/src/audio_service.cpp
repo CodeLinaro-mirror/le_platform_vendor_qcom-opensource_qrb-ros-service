@@ -32,6 +32,8 @@ AudioServer::AudioServer(const rclcpp::NodeOptions & options)
       callback_group_);
 
   AudioManager::getInstance();
+
+  rclcpp::on_shutdown(std::bind(&AudioServer::shutdown_callback, this));
 }
 
 void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> request_header,
@@ -73,7 +75,7 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
     case static_cast<int>(AudioManagerCommand::CREATE):
       if ((type == "playback") || (play_mode == "one-touch")) {
         RCLCPP_INFO(this->get_logger(),
-            "source %s coding_format %s volume %d play_mode %s repate %d", source.c_str(),
+            "source %s, coding_format %s, volume %d, play_mode %s, repate %d", source.c_str(),
             coding_format.c_str(), volume, play_mode.c_str(), repeat);
         if (!(source.empty())) {
           try {
@@ -86,8 +88,8 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
         }
       } else if (type == "record") {
         RCLCPP_INFO(this->get_logger(),
-            "source %s channels %d sample_rate %d sample_format %d "
-            "coding_format %s pub_pcm %s",
+            "source %s, channels %d, sample_rate %d, sample_format %d, "
+            "coding_format %s, pub_pcm %s",
             source.c_str(), channels, sample_rate, sample_format, coding_format.c_str(),
             (pub_pcm ? "true" : "false"));
         if (!((source.empty() && !pub_pcm) || (0 == channels) || (0 == sample_rate) ||
@@ -126,11 +128,16 @@ void AudioServer::service_callback(const std::shared_ptr<rmw_request_id_t> reque
       }
       break;
     default:
-      RCLCPP_ERROR(this->get_logger(), "unsupported command %s", command.c_str());
+      RCLCPP_ERROR(this->get_logger(), "unsupported command: %s", command.c_str());
       break;
   }
 
   response->success = ret;
+}
+
+void AudioServer::shutdown_callback()
+{
+  AudioManager::getInstance()->clean();
 }
 
 }  // namespace audio_service

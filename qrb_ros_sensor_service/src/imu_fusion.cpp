@@ -12,12 +12,16 @@ ImuFusion::ImuFusion(const rclcpp::NodeOptions & options) : Node("imu_fusion", o
 {
   RCLCPP_INFO(get_logger(), "imu_fusion start..");
 
+  gyro_factor_ = this->declare_parameter<float>("gyro_factor", 0.95);
+
+  if (gyro_factor_ < 0 || gyro_factor_ > 1) {
+    throw std::runtime_error("gyro_factor need in range [0, 1.0]");
+  }
+
   imu_raw_sub_ = this->create_subscription<sensor_msgs::msg::Imu>(
       "imu", 10, std::bind(&ImuFusion::imu_callback, this, std::placeholders::_1));
 
   imu_data_pub_ = this->create_publisher<sensor_msgs::msg::Imu>("imu/data", 10);
-
-  gyro_factor_ = this->declare_parameter<float>("gyro_factor", 0.95);
 }
 
 ImuFusion::~ImuFusion()

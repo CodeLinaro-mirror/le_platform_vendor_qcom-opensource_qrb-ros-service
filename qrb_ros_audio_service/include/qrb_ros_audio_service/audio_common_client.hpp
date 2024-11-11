@@ -26,22 +26,27 @@ namespace audio_service
 class AudioCommonClient : public rclcpp::Node
 {
 public:
-  static AudioCommonClient * instance;
-  rclcpp_action::Client<AudioCommonAction>::SharedPtr playback_client_;
-  rclcpp_action::Client<AudioCommonAction>::SharedPtr record_client_;
-  rclcpp_action::Client<AudioCommonAction>::SendGoalOptions send_goal_options;
   explicit AudioCommonClient(const rclcpp::NodeOptions & options);
-  static bool stream_cb(const struct StreamConfigs & stream_configs,
-      StreamCommand cmd,
-      uint64_t audio_comm_handle);
 
 private:
+  static AudioCommonClient * instance_;
+  rclcpp_action::Client<AudioCommonAction>::SharedPtr playback_client_;
+  rclcpp_action::Client<AudioCommonAction>::SharedPtr record_client_;
+  rclcpp_action::Client<AudioCommonAction>::SendGoalOptions send_goal_options_;
   rclcpp::CallbackGroup::SharedPtr playback_callback_group_{ nullptr };
   rclcpp::CallbackGroup::SharedPtr record_callback_group_{ nullptr };
+  bool use_async_{ true };
+  rclcpp_action::ClientGoalHandle<AudioCommonAction>::WrappedResult send_and_wait(
+      rclcpp_action::Client<AudioCommonAction>::SharedPtr client,
+      std::shared_ptr<qrb_ros_audio_common_msgs::action::AudioCommon_Goal_<std::allocator<void>>>
+          msg);
   void goal_response_callback(const GoalHandleAudioCommonAction::SharedPtr & goal_handle);
   void feedback_callback(GoalHandleAudioCommonAction::SharedPtr,
       const std::shared_ptr<const AudioCommonAction::Feedback> feedback);
   void result_callback(const GoalHandleAudioCommonAction::WrappedResult & result);
+  static bool stream_cb(const void * const payload,
+      StreamCommand cmd,
+      uint32_t & audio_comm_handle);
 };
 
 }  // namespace audio_service

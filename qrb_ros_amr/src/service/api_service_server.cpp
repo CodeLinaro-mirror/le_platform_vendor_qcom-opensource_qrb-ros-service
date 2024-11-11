@@ -8,6 +8,7 @@
 #include "nav_msgs/msg/path.hpp"
 #include "api_service_server.hpp"
 #include "amr_controller.hpp"
+#include "cmd_action_server.hpp"
 
 namespace qrb_ros
 {
@@ -39,6 +40,13 @@ void APIServiceServer::handle_api(const std::shared_ptr<rmw_request_id_t> reques
   const std::shared_ptr<qrb_ros_amr_msgs::srv::API::Request> request,
   std::shared_ptr<qrb_ros_amr_msgs::srv::API::Response> response) {
 
+  bool succeed = amr_manager_->check_potential_state(Command::OTHER);
+  if (!succeed) {
+    RCLCPP_INFO(this->get_logger(), "current state is error");
+    response->result = false;
+    return;
+  }
+
   int api = request->api_id;
 
   switch (api)
@@ -51,9 +59,6 @@ void APIServiceServer::handle_api(const std::shared_ptr<rmw_request_id_t> reques
       break;
     case API::ME_COMPLETED:
       amr_manager_->me_completed();
-      break;
-    case API::GET_MAP:
-      //TODO get map
       break;
     case API::ENABLE_DEVELOPER_MODE:
     {

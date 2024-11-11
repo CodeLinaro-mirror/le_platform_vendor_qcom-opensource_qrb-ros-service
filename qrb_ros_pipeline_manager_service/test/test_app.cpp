@@ -2,8 +2,8 @@
 //SPDX-License-Identifier: BSD-3-Clause-Clear
 
 #include "rclcpp/rclcpp.hpp"
-#include "qrb_ros_pms_interface/msg/node_info.hpp"
-#include "qrb_ros_pms_interface/srv/pipeline.hpp"
+#include "qrb_ros_pipeline_manager_msgs/msg/node_info.hpp"
+#include "qrb_ros_pipeline_manager_msgs/srv/pipeline.hpp"
 
 #define SERVICE_NAME "/pipeline_manager_service"
 
@@ -15,7 +15,7 @@ public:
 
 private:
   rclcpp::CallbackGroup::SharedPtr callback_group_{ nullptr };
-  rclcpp::Client<qrb_ros_pms_interface::srv::Pipeline>::SharedPtr client_{ nullptr };
+  rclcpp::Client<qrb_ros_pipeline_manager_msgs::srv::Pipeline>::SharedPtr client_{ nullptr };
   int action;
   rclcpp::TimerBase::SharedPtr timer_{ nullptr };
   void timer_callback();
@@ -26,7 +26,7 @@ TestService::TestService() : Node("test_service") {
     callback_group_ = this->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
     this->declare_parameter("action", 0);
     action = this->get_parameter("action").as_int();
-    client_ = this->create_client<qrb_ros_pms_interface::srv::Pipeline>(SERVICE_NAME, rmw_qos_profile_services_default, callback_group_);
+    client_ = this->create_client<qrb_ros_pipeline_manager_msgs::srv::Pipeline>(SERVICE_NAME, rmw_qos_profile_services_default, callback_group_);
     timer_ = this->create_wall_timer(std::chrono::seconds(3), std::bind(&TestService::timer_callback, this), callback_group_);
 }
 
@@ -41,9 +41,9 @@ void TestService::timer_callback() {
     RCLCPP_INFO(this->get_logger(), "Waiting for service to appear...");
   }
 
-  auto request = std::make_unique<qrb_ros_pms_interface::srv::Pipeline::Request>();
+  auto request = std::make_unique<qrb_ros_pipeline_manager_msgs::srv::Pipeline::Request>();
 
-  qrb_ros_pms_interface::msg::NodeInfo camera_node;
+  qrb_ros_pipeline_manager_msgs::msg::NodeInfo camera_node;
   camera_node.package_name = "qrb_ros_pipeline_manager";
   camera_node.plugin_name = "CameraNode";
   camera_node.node_name = "camera_node";
@@ -51,7 +51,7 @@ void TestService::timer_callback() {
   camera_node.sub_topic_name = "sub_topic_name";
 
   // Initialize Resize Node
-  qrb_ros_pms_interface::msg::NodeInfo resize_node;
+  qrb_ros_pipeline_manager_msgs::msg::NodeInfo resize_node;
   resize_node.package_name = "qrb_ros_pipeline_manager";
   resize_node.plugin_name = "ImageResizeNode";
   resize_node.node_name = "image_resize_node";

@@ -22,6 +22,9 @@
 #include "tf2_ros/buffer.h"
 #include "tf2_ros/transform_listener.h"
 #include "tf2/LinearMath/Quaternion.h"
+#include "nav_2d_msgs/msg/twist2_d.hpp"
+#include "nav_2d_msgs/msg/twist2_d_stamped.hpp"
+#include "nav_msgs/msg/odometry.hpp"
 
 #include <memory>
 
@@ -43,13 +46,12 @@ class LowPowerManager;
  */
 enum class StatusID
 {
-  ALL = 0, //all items need be updated
+  ALL = 0,           //all items need be updated
   AMR_Exception = 1, //AMR happens an exception or restores to normal
   Battery_Level = 2, //Battery level of AMR is changed
-  Map = 3, //New mapping
-  Pose = 4, //Pose of AMR is changed
-  State_Machine = 5, //State of AMR is changed
-  Wheel = 6 //The linear or angular velocities of wheels is changed
+  Pose = 3,          //Pose of AMR is changed
+  State_Machine = 4, //State of AMR is changed
+  Velocity = 5,      //The linear or angular velocities of wheels is changed
 };
 
 class AMRStatusTransporter : public rclcpp::Node
@@ -71,7 +73,6 @@ private:
   PoseStamped target_pose_;
   PoseStamped last_pose_;
   rclcpp::TimerBase::SharedPtr timer_{ nullptr };
-  rclcpp::TimerBase::SharedPtr pub_timer_{ nullptr };
   std::mutex mtx_;
   bool active_ = false;
   bool tf_working_;
@@ -83,6 +84,10 @@ private:
 
   rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr twist_pub_;
   publish_twist_func_t publish_twist_cb_;
+
+  rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr vel_sub_;
+  nav_2d_msgs::msg::Twist2DStamped odom_velocity_;
+  long last_time_;
   rclcpp::Logger logger_{ rclcpp::get_logger("amr_status_transporter") };
 
   void wheel_status_callback(const qrb_ros_amr_msgs::msg::WheelStatus::SharedPtr msg);
@@ -95,17 +100,18 @@ private:
   void update_amr_pose(PoseStamped& pose);
   bool is_pose_change();
   bool is_equal(double a, double b);
-  void publish_amr_status();
   void pose_changed_callback(const PoseStamped::SharedPtr pose);
   void battery_status_callback(const sensor_msgs::msg::BatteryState::SharedPtr msg);
   void send_velocity(geometry_msgs::msg::Twist& velocity);
+  void odom_callback(const nav_msgs::msg::Odometry::SharedPtr msg);
 
 public:
-  void notify_exception_event(bool exception, int error_code = 0);
+  void notify_exception_event(bool exception, uint8_t error_code);
   void send_amr_state_changed(int state);
   void update_map(OccupancyGrid map);
   void stop_charging();
   void start_charging();
+  void notify_battery_changed(float voltage);
   AMRStatusTransporter(std::shared_ptr<AMRManager> & amr_manager,
            const rclcpp::NodeOptions & options = rclcpp::NodeOptions());
   ~AMRStatusTransporter();
