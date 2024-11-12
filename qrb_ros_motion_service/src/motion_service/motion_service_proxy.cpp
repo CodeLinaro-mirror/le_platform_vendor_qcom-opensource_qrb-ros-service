@@ -69,7 +69,8 @@ void MotionServiceProxy::register_callback()
 
 // =========================== request motion ==========================
 int MotionServiceProxy::request_arc_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                                           double radius, double angle)
+    double radius,
+    double angle)
 {
   RCLCPP_INFO(logger_, "request_arc_motion");
   if (motion_service_ != nullptr) {
@@ -80,7 +81,9 @@ int MotionServiceProxy::request_arc_motion(qrb_ros_motion_msgs::msg::VelocityLev
 }
 
 int MotionServiceProxy::request_circle_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                                              double radius, int laps, bool direction)
+    double radius,
+    int laps,
+    bool direction)
 {
   RCLCPP_INFO(logger_, "request_circle_motion");
   if (motion_service_ != nullptr) {
@@ -91,7 +94,7 @@ int MotionServiceProxy::request_circle_motion(qrb_ros_motion_msgs::msg::Velocity
 }
 
 int MotionServiceProxy::request_line_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                                            double distance)
+    double distance)
 {
   RCLCPP_INFO(logger_, "request_line_motion");
   if (motion_service_ != nullptr) {
@@ -102,7 +105,9 @@ int MotionServiceProxy::request_line_motion(qrb_ros_motion_msgs::msg::VelocityLe
 }
 
 int MotionServiceProxy::request_rectangle_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                                                 double width, double height, bool direction)
+    double width,
+    double height,
+    bool direction)
 {
   RCLCPP_INFO(logger_, "request_rectangle_motion");
   if (motion_service_ != nullptr) {
@@ -113,7 +118,7 @@ int MotionServiceProxy::request_rectangle_motion(qrb_ros_motion_msgs::msg::Veloc
 }
 
 int MotionServiceProxy::request_rotation_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                                                double angle)
+    double angle)
 {
   RCLCPP_INFO(logger_, "request_rotation_motion");
   if (motion_service_ != nullptr) {
@@ -135,8 +140,8 @@ bool MotionServiceProxy::request_stop_motion(int request_id)
 // =========================== update pose ==========================
 void MotionServiceProxy::update_pose(geometry_msgs::msg::Pose pose)
 {
-  //RCLCPP_INFO(logger_, "update_pose");
-  // convert PoseStamped to motion_pose
+  // RCLCPP_INFO(logger_, "update_pose");
+  //  convert PoseStamped to motion_pose
   motion_pose motion_pose;
   motion_pose.x = pose.position.x;
   motion_pose.y = pose.position.y;
@@ -157,7 +162,7 @@ void MotionServiceProxy::update_pose(geometry_msgs::msg::Pose pose)
 
 void MotionServiceProxy::update_pose(double x, double y, double angle)
 {
-  //RCLCPP_INFO(logger_, "update_pose");
+  // RCLCPP_INFO(logger_, "update_pose");
   motion_pose motion_pose;
   motion_pose.x = x;
   motion_pose.y = y;
@@ -246,7 +251,7 @@ void MotionServiceProxy::notify_motion_status(bool on_motion)
 }
 
 void MotionServiceProxy::register_command_callback(command_callback_func_t cb,
-                                                   MOTION_COMMAND_TYPE type)
+    MOTION_COMMAND_TYPE type)
 {
   RCLCPP_INFO(logger_, "register_command_callback");
   command_cb_[type] = cb;

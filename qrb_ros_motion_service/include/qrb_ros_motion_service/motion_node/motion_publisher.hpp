@@ -6,11 +6,10 @@
 
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/twist.hpp"
-
 #include "qrb_ros_motion_msgs/msg/motion_status.hpp"
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
+#include "rclcpp/rclcpp.hpp"
 
 namespace qrb_ros
 {
@@ -19,13 +18,12 @@ namespace motion_service
 
 class MotionPublisher
 {
-
-using Twist = geometry_msgs::msg::Twist;
-using MotionStatus = qrb_ros_motion_msgs::msg::MotionStatus;
+  using Twist = geometry_msgs::msg::Twist;
+  using MotionStatus = qrb_ros_motion_msgs::msg::MotionStatus;
 
 public:
   MotionPublisher(std::shared_ptr<rclcpp::Node> node_handler,
-                  std::shared_ptr<MotionServiceProxy> service_proxy);
+      std::shared_ptr<MotionServiceProxy> service_proxy);
 
   ~MotionPublisher();
 
@@ -34,9 +32,9 @@ private:
 
   void create_motion_velocity_publisher();
 
-  void publish_motion_velocity(Twist& twist);
+  void publish_motion_velocity(Twist & twist);
 
-  void publish_motion_status(MotionStatus& motion_status);
+  void publish_motion_status(MotionStatus & motion_status);
 
   void reset_motion_velocity();
 

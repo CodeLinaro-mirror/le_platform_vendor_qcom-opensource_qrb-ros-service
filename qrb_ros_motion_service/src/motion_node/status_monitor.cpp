@@ -13,7 +13,7 @@ namespace motion_service
 {
 
 StatusMonitorSubscriber::StatusMonitorSubscriber(std::shared_ptr<rclcpp::Node> node_handler,
-                                                 std::shared_ptr<MotionServiceProxy> service_proxy)
+    std::shared_ptr<MotionServiceProxy> service_proxy)
 {
   RCLCPP_INFO(logger_, "create");
   node_handler_ = node_handler;
@@ -36,8 +36,8 @@ void StatusMonitorSubscriber::create_status_subscriber()
     sub_ptr_.push_back(charing_sub);
     RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", charing_sub->get_topic_name());
 
-    auto battery_sub = node_handler_->create_subscription<sensor_msgs::msg::BatteryState>(
-        "battery", rclcpp::SystemDefaultsQoS(),
+    auto battery_sub = node_handler_->create_subscription<sensor_msgs::msg::BatteryState>("battery",
+        rclcpp::SystemDefaultsQoS(),
         std::bind(&StatusMonitorSubscriber::battery_subscriber_callback, this, _1));
     sub_ptr_.push_back(battery_sub);
     RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", battery_sub->get_topic_name());
@@ -88,7 +88,7 @@ void StatusMonitorSubscriber::battery_subscriber_callback(
 }
 
 void StatusMonitorSubscriber::amr_status_subscriber_callback(
-  const qrb_ros_amr_msgs::msg::AMRStatus::SharedPtr msg)
+    const qrb_ros_amr_msgs::msg::AMRStatus::SharedPtr msg)
 {
   RCLCPP_INFO(logger_, "amr_status_subscriber_callback");
   int status_id = msg->status_change_id;
@@ -99,8 +99,8 @@ void StatusMonitorSubscriber::amr_status_subscriber_callback(
 
   bool amr_status = false;
   int state = msg->current_state;
-  if (state == ON_AE || state == ON_FOLLOW_PATH || state == FOLLOW_PATH_WAIT || state == ON_P2PNAV
-    || state == ON_ME || state == ME_DONE) {
+  if (state == ON_AE || state == ON_FOLLOW_PATH || state == FOLLOW_PATH_WAIT ||
+      state == ON_P2PNAV || state == ON_ME || state == ME_DONE) {
     amr_status = true;
   } else {
     amr_status = false;

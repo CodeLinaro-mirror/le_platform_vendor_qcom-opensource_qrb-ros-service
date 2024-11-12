@@ -6,13 +6,11 @@
 
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
-
-#include "qrb_ros_robot_base_msgs/msg/charger_cmd.hpp"
-#include "sensor_msgs/msg/battery_state.hpp"
 #include "qrb_ros_amr_msgs/msg/amr_status.hpp"
-
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
+#include "qrb_ros_robot_base_msgs/msg/charger_cmd.hpp"
+#include "rclcpp/rclcpp.hpp"
+#include "sensor_msgs/msg/battery_state.hpp"
 
 namespace qrb_ros
 {
@@ -23,7 +21,7 @@ class StatusMonitorSubscriber
 {
 public:
   StatusMonitorSubscriber(std::shared_ptr<rclcpp::Node> node_handler,
-                          std::shared_ptr<MotionServiceProxy> service_proxy);
+      std::shared_ptr<MotionServiceProxy> service_proxy);
 
   ~StatusMonitorSubscriber();
 

@@ -9,7 +9,7 @@ namespace motion_service
 {
 
 MotionPublisher::MotionPublisher(std::shared_ptr<rclcpp::Node> node_handler,
-                                 std::shared_ptr<MotionServiceProxy> service_proxy)
+    std::shared_ptr<MotionServiceProxy> service_proxy)
 {
   RCLCPP_INFO(logger_, "create");
   node_handler_ = node_handler;
@@ -24,7 +24,6 @@ MotionPublisher::~MotionPublisher()
   RCLCPP_INFO(logger_, "destroy");
   reset_motion_velocity();
   reset_motion_status();
-
 }
 
 // ====================== twist publisher ===========================
@@ -43,8 +42,8 @@ void MotionPublisher::create_motion_velocity_publisher()
 void MotionPublisher::publish_motion_velocity(Twist & twist)
 {
   if (twist_publisher_ != nullptr) {
-    RCLCPP_INFO(logger_, "publish_motion_velocity(%.2f, %.2f, %.2f)",
-      twist.linear.x, twist.linear.y, twist.angular.z);
+    RCLCPP_INFO(logger_, "publish_motion_velocity(%.2f, %.2f, %.2f)", twist.linear.x,
+        twist.linear.y, twist.angular.z);
     twist_publisher_->publish(twist);
   }
 }

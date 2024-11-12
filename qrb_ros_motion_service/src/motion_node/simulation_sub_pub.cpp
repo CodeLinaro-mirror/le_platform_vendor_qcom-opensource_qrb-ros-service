@@ -11,7 +11,7 @@ namespace motion_service
 {
 
 SimulationSubPub::SimulationSubPub(std::shared_ptr<rclcpp::Node> node_handler,
-                                   std::shared_ptr<MotionServiceProxy> service_proxy)
+    std::shared_ptr<MotionServiceProxy> service_proxy)
 {
   RCLCPP_INFO(logger_, "create");
   node_handler_ = node_handler;
@@ -30,7 +30,7 @@ void SimulationSubPub::create_simulation_pose_subscriber()
   RCLCPP_INFO(logger_, "create_simulation_pose_subscriber");
   if (node_handler_ != nullptr) {
     pose_subscription_ = node_handler_->create_subscription<turtlesim::msg::Pose>(
-      "/turtle1/pose", 10, std::bind(&SimulationSubPub::pose_subscriber_callback, this, _1));
+        "/turtle1/pose", 10, std::bind(&SimulationSubPub::pose_subscriber_callback, this, _1));
   }
 }
 
@@ -48,7 +48,7 @@ void SimulationSubPub::create_simulation_velocity_publisher()
 
 void SimulationSubPub::pose_subscriber_callback(const turtlesim::msg::Pose::SharedPtr msg)
 {
-  //RCLCPP_INFO(logger_, "pose_subscriber_callback");
+  // RCLCPP_INFO(logger_, "pose_subscriber_callback");
   double x = msg->x - 5.544445f;
   double y = msg->y - 5.544445f;
   double angle = msg->theta;
