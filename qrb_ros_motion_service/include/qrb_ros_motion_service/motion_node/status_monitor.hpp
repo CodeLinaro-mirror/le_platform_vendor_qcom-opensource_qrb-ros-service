@@ -9,6 +9,7 @@
 #include "qrb_ros_amr_msgs/msg/amr_status.hpp"
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
 #include "qrb_ros_robot_base_msgs/msg/charger_cmd.hpp"
+#include "qrb_ros_robot_base_msgs/msg/exception.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
 
@@ -44,7 +45,7 @@ public:
 private:
   void create_status_subscriber();
 
-  // TODO -- exception subscriber
+  void exception_subscriber_callback(const qrb_ros_robot_base_msgs::msg::Exception::SharedPtr msg);
 
   void amr_status_subscriber_callback(const qrb_ros_amr_msgs::msg::AMRStatus::SharedPtr msg);
 
