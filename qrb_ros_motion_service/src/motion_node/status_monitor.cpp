@@ -3,7 +3,7 @@
 
 #include "qrb_ros_motion_service/motion_node/status_monitor.hpp"
 
-#define LOW_POWER_LEVEL 20
+#define LOW_POWER_LEVEL 22
 
 using namespace std::placeholders;
 
@@ -30,23 +30,18 @@ void StatusMonitorSubscriber::create_status_subscriber()
 {
   RCLCPP_INFO(logger_, "create_status_subscriber");
   if (node_handler_ != nullptr) {
-    auto charing_sub = node_handler_->create_subscription<qrb_ros_robot_base_msgs::msg::ChargerCmd>(
-        "charger_cmd", rclcpp::SystemDefaultsQoS(),
-        std::bind(&StatusMonitorSubscriber::charging_subscriber_callback, this, _1));
-    sub_ptr_.push_back(charing_sub);
-    RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", charing_sub->get_topic_name());
-
     auto battery_sub = node_handler_->create_subscription<sensor_msgs::msg::BatteryState>("battery",
         rclcpp::SystemDefaultsQoS(),
         std::bind(&StatusMonitorSubscriber::battery_subscriber_callback, this, _1));
     sub_ptr_.push_back(battery_sub);
-    RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", battery_sub->get_topic_name());
+    RCLCPP_INFO(logger_, "Create battery subscriber: topic=\"%s\"", battery_sub->get_topic_name());
 
     auto amr_status_sub = node_handler_->create_subscription<qrb_ros_amr_msgs::msg::AMRStatus>(
         "amr_status", rclcpp::SystemDefaultsQoS(),
         std::bind(&StatusMonitorSubscriber::amr_status_subscriber_callback, this, _1));
     sub_ptr_.push_back(amr_status_sub);
-    RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", amr_status_sub->get_topic_name());
+    RCLCPP_INFO(
+        logger_, "Create amr status subscriber: topic=\"%s\"", amr_status_sub->get_topic_name());
 
     auto ex_sub = node_handler_->create_subscription<qrb_ros_robot_base_msgs::msg::Exception>(
         "robot_base_exception", rclcpp::SystemDefaultsQoS(),
@@ -56,40 +51,33 @@ void StatusMonitorSubscriber::create_status_subscriber()
   }
 }
 
-void StatusMonitorSubscriber::charging_subscriber_callback(
-    const qrb_ros_robot_base_msgs::msg::ChargerCmd::SharedPtr msg)
-{
-  RCLCPP_INFO(logger_, "charging_subscriber_callback");
-  bool charging_status;
-
-  if (msg->cmd == qrb_ros_robot_base_msgs::msg::ChargerCmd::START_CHARGING) {
-    charging_status = true;
-  } else if (msg->cmd == qrb_ros_robot_base_msgs::msg::ChargerCmd::STOP_CHARGING) {
-    charging_status = false;
-  } else {
-    RCLCPP_ERROR(logger_, "chargerCmd msg cmd error");
-    return;
-  }
-
-  if (motion_service_proxy_ != nullptr) {
-    motion_service_proxy_->update_charging_status(charging_status);
-  }
-}
-
 void StatusMonitorSubscriber::battery_subscriber_callback(
     const sensor_msgs::msg::BatteryState::SharedPtr msg)
 {
   RCLCPP_INFO(logger_, "battery_subscriber_callback");
-  bool low_power_status;
+  // handle low_power status
   auto voltage = msg->voltage;
-  if (voltage <= LOW_POWER_LEVEL) {
-    low_power_status = true;
-  } else {
-    low_power_status = false;
+  if (voltage <= LOW_POWER_LEVEL && !low_power_) {
+    low_power_ = true;
+    RCLCPP_INFO(logger_, "change low_power status ture");
+    motion_service_proxy_->update_low_power_status(true);
+  } else if (voltage > LOW_POWER_LEVEL && low_power_) {
+    low_power_ = false;
+    RCLCPP_INFO(logger_, "change low_power status false");
+    motion_service_proxy_->update_low_power_status(false);
   }
 
-  if (motion_service_proxy_ != nullptr) {
-    motion_service_proxy_->update_low_power_status(low_power_status);
+  // handle force_charging status
+  auto status = msg->power_supply_status;
+  if (status == FORCE_CHARGING && !force_charging_) {
+    force_charging_ = true;
+    RCLCPP_INFO(logger_, "change force_charging status ture");
+    motion_service_proxy_->update_charging_status(true);
+  } else if (status == sensor_msgs::msg::BatteryState::POWER_SUPPLY_STATUS_CHARGING &&
+             force_charging_) {
+    force_charging_ = false;
+    RCLCPP_INFO(logger_, "change force_charging status false");
+    motion_service_proxy_->update_charging_status(false);
   }
 }
 
