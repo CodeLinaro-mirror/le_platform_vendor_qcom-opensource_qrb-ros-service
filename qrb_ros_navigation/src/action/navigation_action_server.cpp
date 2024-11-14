@@ -7,6 +7,7 @@
 
 constexpr char const *node_name = "navigation_action_server";
 constexpr char const *action_name = "p2p";
+constexpr char const *qrb_action_name = "qrb_p2p";
 
 namespace qrb_ros {
 namespace navigation {
@@ -20,6 +21,11 @@ NavigationActionServer::NavigationActionServer(
     receive_navigation_callback(request_id, result);
   };
   navigation_service_->register_navigation_callback(navigation_callback_);
+
+  qrb_navigation_callback_ = [&](uint64_t request_id, bool result) {
+    receive_qrb_navigation_callback(request_id, result);
+  };
+  navigation_service_->register_navigation_callback(qrb_navigation_callback_);
 }
 
 NavigationActionServer::~NavigationActionServer() {
@@ -34,6 +40,12 @@ void NavigationActionServer::init_server() {
       std::bind(&NavigationActionServer::handle_goal, this, _1, _2),
       std::bind(&NavigationActionServer::handle_cancel, this, _1),
       std::bind(&NavigationActionServer::handle_accepted, this, _1));
+
+  qrb_action_server_ptr_ = rclcpp_action::create_server<NavigateToPosition>(
+      this, qrb_action_name,
+      std::bind(&NavigationActionServer::handle_qrb_goal, this, _1, _2),
+      std::bind(&NavigationActionServer::handle_qrb_cancel, this, _1),
+      std::bind(&NavigationActionServer::handle_qrb_accepted, this, _1));
 
   rviz_subscriber_ = this->create_subscription<PoseStamped>(
       "goal_pose", 10,
@@ -158,11 +170,11 @@ void NavigationActionServer::receive_navigation_callback(uint64_t request_id,
   auto action_result = std::make_shared<NavigateToPose::Result>();
   if (handle == nullptr) {
     RCLCPP_INFO(logger_, "get server global handle again");
-	handle = server_global_handle_;
-	if (handle == nullptr) {
+    handle = server_global_handle_;
+    if (handle == nullptr) {
       RCLCPP_INFO(logger_, "server global handle is nullptr");
       return;
-	}
+    }
   }
 
   if (result) {
@@ -214,6 +226,93 @@ void NavigationActionServer::receive_rviz_goal(
       RCLCPP_INFO(logger_, "request_navigation failed");
     }
   }
+}
+
+rclcpp_action::GoalResponse NavigationActionServer::handle_qrb_goal(
+    const rclcpp_action::GoalUUID &uuid,
+    std::shared_ptr<const NavigateToPosition::Goal> goal) {
+  point_2d target;
+  target.x = goal->goal_x;
+  target.y = goal->goal_y;
+  target.angle = goal->goal_z;
+  uint8_t type = (uint8_t)Navigation_Type::P2P;
+
+  if (navigation_service_ != nullptr) {
+    uint64_t request_id =
+        navigation_service_->request_qrb_navigation(current_pose_, target, type);
+    if (request_id != 0) {
+      RCLCPP_INFO(logger_, "request_qrb_navigation, request_id: %ld", request_id);
+      navigating_ = true;
+      request_id_map_.insert(
+          std::pair<rclcpp_action::GoalUUID, uint64_t>(uuid, request_id));
+      return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
+    } else {
+      RCLCPP_INFO(logger_, "request_qrb_navigation failed");
+    }
+  }
+  return rclcpp_action::GoalResponse::REJECT;
+}
+
+rclcpp_action::CancelResponse NavigationActionServer::handle_qrb_cancel(
+    const std::shared_ptr<GoalHandleNavigateToPosition> goal_handle) {
+  RCLCPP_INFO(logger_, "Received request to cancel qrb goal");
+
+  if (navigation_service_ != nullptr) {
+    if (navigation_service_->request_stop_p2p_navigation()) {
+      return rclcpp_action::CancelResponse::ACCEPT;
+    }
+  }
+  return rclcpp_action::CancelResponse::REJECT;
+}
+
+void NavigationActionServer::handle_qrb_accepted(
+    const std::shared_ptr<GoalHandleNavigateToPosition> goal_handle) {
+  rclcpp_action::GoalUUID goal_id = goal_handle->get_goal_id();
+  uint64_t request_id = request_id_map_[goal_id];
+  RCLCPP_INFO(logger_, "handle_qrb_accepted,request_id:%ld", request_id);
+  qrb_handle_map_.insert(std::pair<uint64_t, std::shared_ptr<GoalHandleNavigateToPosition>>(
+      request_id, goal_handle));
+}
+
+void NavigationActionServer::receive_qrb_navigation_callback(uint64_t request_id,
+                                                         bool result) {
+  RCLCPP_INFO(logger_, "receive_qrb_navigation_callback request_id:%ld, result:%d",
+              request_id, result);
+  if (!rclcpp::ok()) {
+    return;
+  }
+
+  std::shared_ptr<GoalHandleNavigateToPosition> handle = qrb_handle_map_[request_id];
+
+  auto action_result = std::make_shared<NavigateToPosition::Result>();
+  if (handle == nullptr) {
+    RCLCPP_INFO(logger_, "get qrb server global handle again");
+    handle = qrb_server_global_handle_;
+    if (handle == nullptr) {
+      RCLCPP_INFO(logger_, "qrb server global handle is nullptr");
+      return;
+    }
+  }
+
+  if (result) {
+    handle->succeed(action_result);
+    RCLCPP_INFO(logger_, "Qrb goal succeeded");
+  } else {
+    if (handle->is_canceling()) {
+      handle->canceled(action_result);
+      RCLCPP_INFO(logger_, "Qrb goal canceled");
+    } else {
+      handle->abort(action_result);
+      RCLCPP_INFO(logger_, "Qrb goal abort");
+    }
+  }
+
+  request_id_map_.erase(handle->get_goal_id());
+  qrb_handle_map_.erase(request_id);
+  navigating_ = false;
+
+  handle = nullptr;
+  server_global_handle_ = nullptr;
 }
 } // namespace navigation
 } // namespace qrb_ros
