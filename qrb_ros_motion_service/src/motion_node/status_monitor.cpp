@@ -47,6 +47,12 @@ void StatusMonitorSubscriber::create_status_subscriber()
         std::bind(&StatusMonitorSubscriber::amr_status_subscriber_callback, this, _1));
     sub_ptr_.push_back(amr_status_sub);
     RCLCPP_INFO(logger_, "Create subscriber: topic=\"%s\"", amr_status_sub->get_topic_name());
+
+    auto ex_sub = node_handler_->create_subscription<qrb_ros_robot_base_msgs::msg::Exception>(
+        "robot_base_exception", rclcpp::SystemDefaultsQoS(),
+        std::bind(&StatusMonitorSubscriber::exception_subscriber_callback, this, _1));
+    sub_ptr_.push_back(ex_sub);
+    RCLCPP_INFO(logger_, "Create exception subscriber: topic=\"%s\"", ex_sub->get_topic_name());
   }
 }
 
@@ -108,6 +114,30 @@ void StatusMonitorSubscriber::amr_status_subscriber_callback(
 
   if (motion_service_proxy_ != nullptr) {
     motion_service_proxy_->update_navigation_status(amr_status);
+  }
+}
+
+void StatusMonitorSubscriber::exception_subscriber_callback(
+    const qrb_ros_robot_base_msgs::msg::Exception::SharedPtr msg)
+{
+  RCLCPP_INFO(logger_, "exception_subscriber_callback");
+  if (msg->type != qrb_ros_robot_base_msgs::msg::Exception::EMERGENCY) {
+    return;
+  }
+
+  bool exception_status = false;
+  uint8_t event = msg->event;
+  if (event == qrb_ros_robot_base_msgs::msg::Exception::ENTER) {
+    exception_status = true;
+  } else if (event == qrb_ros_robot_base_msgs::msg::Exception::EXIT) {
+    exception_status = false;
+  } else {
+    RCLCPP_ERROR(logger_, "exception msg event error");
+    return;
+  }
+  RCLCPP_INFO(logger_, "exception status is %s", exception_status ? "true" : "false");
+  if (motion_service_proxy_ != nullptr) {
+    motion_service_proxy_->update_diagnostic_status(exception_status);
   }
 }
 
