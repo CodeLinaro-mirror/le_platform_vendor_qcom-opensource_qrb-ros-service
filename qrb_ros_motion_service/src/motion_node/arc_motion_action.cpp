@@ -50,6 +50,9 @@ rclcpp_action::GoalResponse ArcMotionAction::handle_goal(const rclcpp_action::Go
     std::shared_ptr<const ArcMotion::Goal> goal)
 {
   RCLCPP_INFO(logger_, "received goal request");
+  auto receive_time = node_handler_->get_clock()->now();
+  RCLCPP_INFO(logger_, "Received: arc_motio time: %ld ns", receive_time.nanoseconds());
+
   (void)uuid;
   qrb_ros_motion_msgs::msg::VelocityLevel velocity = goal->velocity;
   double radius = goal->radius;
