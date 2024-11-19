@@ -11,7 +11,7 @@ using namespace qrb::vision_manager;
 namespace qrb_ros::vision_service
 {
 ActionHandler::ActionHandler(std::shared_ptr<rclcpp::Node> node_handler,
-                             std::shared_ptr<RequestManager> require_manager)
+    std::shared_ptr<RequestManager> require_manager)
   : node_handler_(node_handler), request_manager_(require_manager)
 {
   using namespace std::placeholders;
@@ -39,15 +39,15 @@ ActionHandler::~ActionHandler()
 }
 
 bool ActionHandler::remove_goal_handle(
-    std::vector<std::shared_ptr<GoalHandleQRCodeCase>>& goal_handle_list,
+    std::vector<std::shared_ptr<GoalHandleQRCodeCase>> & goal_handle_list,
     const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
 {
   auto it = std::find(goal_handle_list.begin(), goal_handle_list.end(), goal_handle);
   if (it != goal_handle_list.end()) {
     if (goal_handle_list.size() == 1) {
       // can stop the case
-      request_manager_->execute_qr_case(QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT,
-                                        goal_handle->get_goal()->camera_id);
+      request_manager_->execute_qr_case(
+          QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT, goal_handle->get_goal()->camera_id);
     } else {
       goal_handle_list.erase(it);
     }
@@ -56,7 +56,7 @@ bool ActionHandler::remove_goal_handle(
   return false;
 }
 
-bool ActionHandler::is_case_working(const std::string& name)
+bool ActionHandler::is_case_working(const std::string & name)
 {
   return goal_handle_map_.find(name) != goal_handle_map_.end();
 }
@@ -74,8 +74,8 @@ void ActionHandler::remove_file_handler()
   thread_ = std::make_shared<std::thread>(fun);
 }
 
-rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::GoalUUID& uuid,
-                                                       std::shared_ptr<const QRCodeCase::Goal> goal)
+rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::GoalUUID & uuid,
+    std::shared_ptr<const QRCodeCase::Goal> goal)
 {
   std::unique_lock<std::mutex> lock(mtx_);
   if (goal->action_id == QRCodeCase::Goal::REGISTER_CAMERA_QR_DETECT ||
@@ -91,21 +91,21 @@ rclcpp_action::GoalResponse ActionHandler::handle_goal(const rclcpp_action::Goal
   }
 
   if ((goal->action_id == QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT &&
-       is_case_working("camera-" + std::to_string(goal->camera_id))) ||
+          is_case_working("camera-" + std::to_string(goal->camera_id))) ||
       goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE ||
       (goal->action_id == QRCodeCase::Goal::UNREGISTER_TOPIC_QR_DETECT &&
-       is_case_working(goal->topic_name))) {
+          is_case_working(goal->topic_name))) {
     RCLCPP_INFO(node_handler_->get_logger(), "receive stop goal, %d", goal->action_id);
     return rclcpp_action::GoalResponse::ACCEPT_AND_EXECUTE;
   }
 
-  RCLCPP_ERROR(node_handler_->get_logger(),
-               "Can not execute this request goal due to camera not available");
+  RCLCPP_ERROR(
+      node_handler_->get_logger(), "Can not execute this request goal due to camera not available");
   return rclcpp_action::GoalResponse::REJECT;
 }
 
-rclcpp_action::CancelResponse
-ActionHandler::handle_cancel(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
+rclcpp_action::CancelResponse ActionHandler::handle_cancel(
+    const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
 {
   RCLCPP_INFO(node_handler_->get_logger(), "receive cancel goal");
   const auto goal = goal_handle->get_goal();
@@ -194,7 +194,13 @@ void ActionHandler::execute_file_detect(const std::shared_ptr<GoalHandleQRCodeCa
 void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCase> goal_handle)
 {
   const auto goal = goal_handle->get_goal();
-  bool ret = request_manager_->execute_qr_case(goal->action_id, goal->camera_id);
+  bool ret;
+  if (goal->action_id == QRCodeCase::Goal::UNREGISTER_CAMERA_QR_DETECT ||
+      goal->action_id == QRCodeCase::Goal::STOP_FILE_CASE) {
+    ret = request_manager_->execute_qr_case(goal->action_id, goal->camera_id);
+  } else {
+    ret = request_manager_->execute_qr_case(goal->action_id, goal->topic_name);
+  }
   auto result = std::make_shared<QRCodeCase::Result>();
   result->success = ret;
   if (!ret) {
@@ -206,8 +212,8 @@ void ActionHandler::execute_stop_detect(const std::shared_ptr<GoalHandleQRCodeCa
   goal_handle->succeed(result);
 }
 
-void ActionHandler::qr_code_feedback(const std::vector<std::string>& contents,
-                                     const std::string& source)
+void ActionHandler::qr_code_feedback(const std::vector<std::string> & contents,
+    const std::string & source)
 {
   RCLCPP_INFO(node_handler_->get_logger(), "receive qr code feedback");
   auto feedback = std::make_shared<QRCodeCase::Feedback>();
@@ -261,11 +267,12 @@ void ActionHandler::qr_code_feedback(const std::vector<std::string>& contents,
   }
 }
 
-void ActionHandler::qr_code_result(const std::vector<std::string>& contents,
-                                   const std::string& err_info, bool success,
-                                   const std::string& source)
+void ActionHandler::qr_code_result(const std::vector<std::string> & contents,
+    const std::string & err_info,
+    bool success,
+    const std::string & source)
 {
-  RCLCPP_INFO(node_handler_->get_logger(), "receive qr code result.");
+  RCLCPP_INFO(node_handler_->get_logger(), "%s receive qr code result.", source.c_str());
   auto result = std::make_shared<QRCodeCase::Result>();
   result->error_info = err_info;
   result->contents.resize(contents.size());
@@ -295,8 +302,9 @@ void ActionHandler::qr_code_result(const std::vector<std::string>& contents,
   image_sub_map_.erase(sub_it);
 }
 
-void ActionHandler::create_image_sub(const std::string& source, const std::string& name,
-                                     ImageCallback cb)
+void ActionHandler::create_image_sub(const std::string & source,
+    const std::string & name,
+    ImageCallback cb)
 {
   RCLCPP_INFO(node_handler_->get_logger(), "receive image sub: %s", name.c_str());
   auto topic_callback = [this, cb](sensor_msgs::msg::Image::ConstSharedPtr msg) -> void {
