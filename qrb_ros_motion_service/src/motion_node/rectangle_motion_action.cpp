@@ -51,6 +51,9 @@ rclcpp_action::GoalResponse RectangleMotionAction::handle_goal(const rclcpp_acti
     std::shared_ptr<const RectangleMotion::Goal> goal)
 {
   RCLCPP_INFO(logger_, "received goal request");
+  auto receive_time = node_handler_->get_clock()->now();
+  RCLCPP_INFO(logger_, "Received: rectangle_motion time: %ld ns", receive_time.nanoseconds());
+
   (void)uuid;
   qrb_ros_motion_msgs::msg::VelocityLevel velocity = goal->velocity;
   double width = goal->width;

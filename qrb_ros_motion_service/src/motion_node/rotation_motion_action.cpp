@@ -50,6 +50,9 @@ rclcpp_action::GoalResponse RotationMotionAction::handle_goal(const rclcpp_actio
     std::shared_ptr<const RotationMotion::Goal> goal)
 {
   RCLCPP_INFO(logger_, "received goal request");
+  auto receive_time = node_handler_->get_clock()->now();
+  RCLCPP_INFO(logger_, "Received: rotation_motion time: %ld ns", receive_time.nanoseconds());
+
   (void)uuid;
   qrb_ros_motion_msgs::msg::VelocityLevel velocity = goal->velocity;
   double angle = goal->angle;

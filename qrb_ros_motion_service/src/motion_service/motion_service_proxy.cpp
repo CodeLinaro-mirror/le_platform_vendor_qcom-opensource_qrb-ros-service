@@ -242,7 +242,7 @@ void MotionServiceProxy::notify_motion_status(bool on_motion)
   auto time = rclcpp::Clock().now();
   std_msgs::msg::Header header;
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   motion_status.header = header;
 
   if (motion_status_cb_ != nullptr) {
@@ -321,7 +321,7 @@ void MotionServiceProxy::notify_path(std::vector<motion_pose> motion_path, PATH_
   std_msgs::msg::Header header;
   header.frame_id = "/map";
   header.stamp.sec = time.seconds();
-  header.stamp.nanosec = time.nanoseconds();
+  header.stamp.nanosec = time.nanoseconds() % 1000000000;
   path.header = header;
 
   if (type == PATH_TYPE::PLANNING_PATH && planning_path_cb_ != nullptr) {
