@@ -17,11 +17,13 @@ ament_auto_find_build_dependencies()
 ament_auto_add_library(${PROJECT_NAME} SHARED
   src/audio_service.cpp
   src/audio_common_client.cpp
+  src/voice_activation_client.cpp
 )
 
 rclcpp_components_register_nodes(${PROJECT_NAME}
   "qrb_ros::audio_service::AudioServer"
   "qrb_ros::audio_service::AudioCommonClient"
+  "qrb_ros::audio_service::RosVoiceActivationClient"
 )
 
 target_link_libraries(${PROJECT_NAME} qrb_audio_manager)

@@ -3,6 +3,7 @@
 # and "audio_info.sample_format" are mandatory.
 
 AudioInfo audio_info
+VoiceActivationInfo va_info
 # Stream operations (eg. "play", "create", "start", "stop", "release", "mute", "get-buildin-sound")
 # "play" command: one touch playback, client doesn't need manage the stream's lifecycle (create/
 # start/stop/release), it handle by Audio Service.
