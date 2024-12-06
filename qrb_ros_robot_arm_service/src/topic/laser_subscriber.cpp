@@ -8,9 +8,8 @@ namespace qrb_ros
 {
 namespace arm_service
 {
-constexpr float MAX_SCAN_RANGE = 3.5;
-constexpr float MIN_SCAN_ANGLE = 80 / 180 * M_PI;
-constexpr int MIN_VALID_POINT_NUM = 200;
+constexpr float MAX_SCAN_RANGE = 2.5;
+constexpr float MIN_SCAN_ANGLE = 100 / 180 * M_PI;
 constexpr std::chrono::milliseconds default_laser_sub_wait_ms(200);
 
 LaserSubscriber::LaserSubscriber(const rclcpp::NodeOptions & options)
@@ -54,12 +53,6 @@ bool LaserSubscriber::subscribe_once_(pcl::PointCloud<pcl::PointXYZ> & point_clo
     point.y = scan_msg.ranges[i] * sin(angle_each);
     point.z = 0;
     point_cloud.push_back(point);
-  }
-
-  RCLCPP_INFO_STREAM(this->get_logger(), "scan point number: " << point_cloud.size());
-  if (point_cloud.size() < MIN_VALID_POINT_NUM) {
-    RCLCPP_WARN(this->get_logger(), "invalid point number, less than the MIN: 200.");
-    return false;
   }
 
   return true;
