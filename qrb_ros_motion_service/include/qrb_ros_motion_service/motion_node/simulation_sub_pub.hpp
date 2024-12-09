@@ -4,14 +4,13 @@
 #ifndef QRB_ROS_MOTION_SERVICE__SIMULATION_SUB_PUB_HPP_
 #define QRB_ROS_MOTION_SERVICE__SIMULATION_SUB_PUB_HPP_
 
+#include <turtlesim/msg/pose.hpp>
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
 #include "geometry_msgs/msg/pose_stamped.hpp"
-#include <turtlesim/msg/pose.hpp>
 #include "geometry_msgs/msg/twist.hpp"
-
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
+#include "rclcpp/rclcpp.hpp"
 
 namespace qrb_ros
 {
@@ -20,17 +19,15 @@ namespace motion_service
 
 class SimulationSubPub
 {
-
-using Twist = geometry_msgs::msg::Twist;
+  using Twist = geometry_msgs::msg::Twist;
 
 public:
   SimulationSubPub(std::shared_ptr<rclcpp::Node> node_handler,
-                   std::shared_ptr<MotionServiceProxy> service_proxy);
+      std::shared_ptr<MotionServiceProxy> service_proxy);
 
   ~SimulationSubPub();
 
 private:
-
   void create_simulation_pose_subscriber();
 
   void create_simulation_velocity_publisher();

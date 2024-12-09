@@ -6,14 +6,13 @@
 
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
-
-#include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
-#include "qrb_ros_motion_service/motion_node/status_monitor.hpp"
-#include "qrb_ros_motion_service/motion_node/odom_subscriber.hpp"
-#include "qrb_ros_motion_service/motion_node/tf_subscriber.hpp"
-#include "qrb_ros_motion_service/motion_node/path_publisher.hpp"
 #include "qrb_ros_motion_service/motion_node/motion_publisher.hpp"
+#include "qrb_ros_motion_service/motion_node/odom_subscriber.hpp"
+#include "qrb_ros_motion_service/motion_node/path_publisher.hpp"
+#include "qrb_ros_motion_service/motion_node/status_monitor.hpp"
+#include "qrb_ros_motion_service/motion_node/tf_subscriber.hpp"
+#include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
+#include "rclcpp/rclcpp.hpp"
 // #include "qrb_ros_motion_service/motion_node/simulation_sub_pub.hpp"
 
 #include "qrb_ros_motion_service/motion_node/arc_motion_action.hpp"

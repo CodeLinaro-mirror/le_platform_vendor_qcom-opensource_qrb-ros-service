@@ -33,15 +33,15 @@ void MotionController::init()
   motion_service_proxy_ = std::make_shared<MotionServiceProxy>();
 
   if (pose_value.compare("tf") == 0) {
-    tf_subscriber_ =
-      std::make_shared<TFSubscriber>(node_, motion_service_proxy_);
+    tf_subscriber_ = std::make_shared<TFSubscriber>(node_, motion_service_proxy_);
   } else {
     odom_subscriber_ = std::make_shared<OdomSubscriber>(node_, motion_service_proxy_);
   }
 
   path_publisher_ = std::make_shared<PathPublisher>(node_, motion_service_proxy_);
 
-  status_monitor_subscriber_ = std::make_shared<StatusMonitorSubscriber>(node_, motion_service_proxy_);
+  status_monitor_subscriber_ =
+      std::make_shared<StatusMonitorSubscriber>(node_, motion_service_proxy_);
 
   motion_publisher_ = std::make_shared<MotionPublisher>(node_, motion_service_proxy_);
 

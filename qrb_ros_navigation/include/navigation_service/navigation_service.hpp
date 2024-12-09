@@ -14,6 +14,7 @@
 #include "nav_msgs/msg/path.hpp"
 #include "navigation_service/common.hpp"
 #include "qrb_ros_navigation_msgs/action/follow_path.hpp"
+#include "qrb_ros_navigation_msgs/action/navigate_to_position.hpp"
 #include "qrb_ros_navigation_msgs/srv/virtual_path.hpp"
 #include "qrb_ros_robot_base_msgs/msg/exception.hpp"
 #include "rclcpp/rclcpp.hpp"
@@ -34,6 +35,8 @@ using FollowPath = nav2_msgs::action::FollowPath;
 using GoalHandleFollow = rclcpp_action::ServerGoalHandle<FollowPath>;
 using VirtualPathService = qrb_ros_navigation_msgs::srv::VirtualPath;
 using Exception = qrb_ros_robot_base_msgs::msg::Exception;
+using NavigateToPosition = qrb_ros_navigation_msgs::action::NavigateToPosition;
+using GoalHandleNavigateToPosition = rclcpp_action::ServerGoalHandle<NavigateToPosition>;
 
 namespace qrb {
 namespace navigation_manager {
@@ -97,6 +100,10 @@ public:
   uint64_t request_navigation(geometry_msgs::msg::PoseStamped &pose1,
                               geometry_msgs::msg::PoseStamped &pose2,
                               uint8_t type);
+  uint64_t request_qrb_navigation(geometry_msgs::msg::PoseStamped &pose1,
+                              point_2d &goal,
+                              uint8_t type);
+
   void
   add_node(std::shared_ptr<rclcpp::executors::MultiThreadedExecutor> &executor);
   bool request_stop_p2p_navigation();

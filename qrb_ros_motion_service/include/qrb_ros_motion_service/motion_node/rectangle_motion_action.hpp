@@ -6,11 +6,10 @@
 
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
-#include "rclcpp_action/rclcpp_action.hpp"
-
 #include "qrb_ros_motion_msgs/action/rectangle_motion.hpp"
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
+#include "rclcpp/rclcpp.hpp"
+#include "rclcpp_action/rclcpp_action.hpp"
 
 namespace qrb_ros
 {
@@ -19,27 +18,25 @@ namespace motion_service
 
 class RectangleMotionAction
 {
-
-using RectangleMotion = qrb_ros_motion_msgs::action::RectangleMotion;
-using GoalHandleRectangleMotion = rclcpp_action::ServerGoalHandle<RectangleMotion>;
+  using RectangleMotion = qrb_ros_motion_msgs::action::RectangleMotion;
+  using GoalHandleRectangleMotion = rclcpp_action::ServerGoalHandle<RectangleMotion>;
 
 public:
   RectangleMotionAction(std::shared_ptr<rclcpp::Node> node_handler,
-                        std::shared_ptr<MotionServiceProxy> service_proxy);
+      std::shared_ptr<MotionServiceProxy> service_proxy);
 
   ~RectangleMotionAction();
 
 private:
   void create_motion_action_server();
 
-  rclcpp_action::GoalResponse handle_goal(const rclcpp_action::GoalUUID& uuid,
-                                          std::shared_ptr<const RectangleMotion::Goal> goal);
+  rclcpp_action::GoalResponse handle_goal(const rclcpp_action::GoalUUID & uuid,
+      std::shared_ptr<const RectangleMotion::Goal> goal);
 
   rclcpp_action::CancelResponse handle_cancel(
-    const std::shared_ptr<GoalHandleRectangleMotion> goal_handle);
+      const std::shared_ptr<GoalHandleRectangleMotion> goal_handle);
 
-  void handle_accepted(
-    const std::shared_ptr<GoalHandleRectangleMotion> goal_handle);
+  void handle_accepted(const std::shared_ptr<GoalHandleRectangleMotion> goal_handle);
 
   void receive_command_callback(int request_id, bool result);
 

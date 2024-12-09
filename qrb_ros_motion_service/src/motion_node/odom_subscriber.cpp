@@ -11,7 +11,7 @@ namespace motion_service
 {
 
 OdomSubscriber::OdomSubscriber(std::shared_ptr<rclcpp::Node> node_handler,
-                               std::shared_ptr<MotionServiceProxy> service_proxy)
+    std::shared_ptr<MotionServiceProxy> service_proxy)
 {
   RCLCPP_INFO(logger_, "create");
   node_handler_ = node_handler;

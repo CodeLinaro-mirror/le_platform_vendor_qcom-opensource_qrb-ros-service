@@ -24,6 +24,7 @@ find_package(nav_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "action/FollowPath.action"
+  "action/NavigateToPosition.action"
   "srv/ReducedTwist.srv"
   "srv/PositionMode.srv"
   "srv/VirtualPath.srv"

@@ -9,7 +9,7 @@ namespace motion_service
 {
 
 MotionPublisher::MotionPublisher(std::shared_ptr<rclcpp::Node> node_handler,
-                                 std::shared_ptr<MotionServiceProxy> service_proxy)
+    std::shared_ptr<MotionServiceProxy> service_proxy)
 {
   RCLCPP_INFO(logger_, "create");
   node_handler_ = node_handler;
@@ -24,7 +24,6 @@ MotionPublisher::~MotionPublisher()
   RCLCPP_INFO(logger_, "destroy");
   reset_motion_velocity();
   reset_motion_status();
-
 }
 
 // ====================== twist publisher ===========================
@@ -43,8 +42,9 @@ void MotionPublisher::create_motion_velocity_publisher()
 void MotionPublisher::publish_motion_velocity(Twist & twist)
 {
   if (twist_publisher_ != nullptr) {
-    RCLCPP_INFO(logger_, "publish_motion_velocity(%.2f, %.2f, %.2f)",
-      twist.linear.x, twist.linear.y, twist.angular.z);
+    auto publish_time = node_handler_->get_clock()->now();
+    RCLCPP_INFO(logger_, "publish_motion_velocity(%.2f, %.2f, %.2f), publish time: %ld ns",
+        twist.linear.x, twist.linear.y, twist.angular.z, publish_time.nanoseconds());
     twist_publisher_->publish(twist);
   }
 }
@@ -67,7 +67,9 @@ void MotionPublisher::create_motion_status_publisher()
 void MotionPublisher::publish_motion_status(MotionStatus & motion_status)
 {
   if (motion_status_publisher_ != nullptr) {
-    RCLCPP_INFO(logger_, "publish_motion_status on_motion:" + motion_status.on_motion);
+    auto publish_time = node_handler_->get_clock()->now();
+    RCLCPP_INFO(logger_, "publish_motion_status on_motionis: %s, publish time: %ld ns",
+        motion_status.on_motion ? "true" : "false", publish_time.nanoseconds());
     motion_status_publisher_->publish(motion_status);
   }
 }

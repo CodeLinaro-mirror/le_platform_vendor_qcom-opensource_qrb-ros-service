@@ -6,11 +6,10 @@
 
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
-#include "nav_msgs/msg/odometry.hpp"
 #include "geometry_msgs/msg/pose_stamped.hpp"
-
+#include "nav_msgs/msg/odometry.hpp"
 #include "qrb_ros_motion_service/motion_service/motion_service_proxy.hpp"
+#include "rclcpp/rclcpp.hpp"
 
 namespace qrb_ros
 {
@@ -21,7 +20,7 @@ class OdomSubscriber
 {
 public:
   OdomSubscriber(std::shared_ptr<rclcpp::Node> node_handler,
-                 std::shared_ptr<MotionServiceProxy> service_proxy);
+      std::shared_ptr<MotionServiceProxy> service_proxy);
 
   ~OdomSubscriber();
 

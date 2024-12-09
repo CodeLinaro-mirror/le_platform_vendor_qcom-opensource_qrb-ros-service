@@ -6,17 +6,16 @@
 
 #include <vector>
 
-#include "rclcpp/rclcpp.hpp"
-#include "geometry_msgs/msg/twist.hpp"
 #include "geometry_msgs/msg/pose.hpp"
+#include "geometry_msgs/msg/twist.hpp"
 #include "nav_msgs/msg/path.hpp"
-#include "tf2/LinearMath/Quaternion.h"
-#include "tf2_geometry_msgs/tf2_geometry_msgs.h"
-
-#include "qrb_ros_motion_msgs/msg/velocity_level.hpp"
-#include "qrb_ros_motion_msgs/msg/motion_status.hpp"
 #include "qrb_motion_manager/common/common.hpp"
 #include "qrb_motion_manager/motion_service.hpp"
+#include "qrb_ros_motion_msgs/msg/motion_status.hpp"
+#include "qrb_ros_motion_msgs/msg/velocity_level.hpp"
+#include "rclcpp/rclcpp.hpp"
+#include "tf2/LinearMath/Quaternion.h"
+#include "tf2_geometry_msgs/tf2_geometry_msgs.h"
 
 using namespace qrb::motion_manager;
 
@@ -37,7 +36,8 @@ enum class MOTION_COMMAND_TYPE
 };
 
 typedef std::function<void(geometry_msgs::msg::Twist & twist)> publish_twist_func_t;
-typedef std::function<void(qrb_ros_motion_msgs::msg::MotionStatus & motion_status)> publish_motion_status_func_t;
+typedef std::function<void(qrb_ros_motion_msgs::msg::MotionStatus & motion_status)>
+    publish_motion_status_func_t;
 typedef std::function<void(int request_id, bool result)> command_callback_func_t;
 typedef std::function<void(nav_msgs::msg::Path & path)> planning_path_callback_func_t;
 typedef std::function<void(nav_msgs::msg::Path & path)> tracing_path_callback_func_t;
@@ -65,19 +65,22 @@ public:
 
   // ====================request motion==========================
   int request_arc_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                         double radius, double angle);
+      double radius,
+      double angle);
 
   int request_circle_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                            double radius, int laps, bool direction);
+      double radius,
+      int laps,
+      bool direction);
 
-  int request_line_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                          double distance);
+  int request_line_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity, double distance);
 
   int request_rectangle_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                               double width, double height, bool direction);
+      double width,
+      double height,
+      bool direction);
 
-  int request_rotation_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity,
-                              double angle);
+  int request_rotation_motion(qrb_ros_motion_msgs::msg::VelocityLevel velocity, double angle);
 
   bool request_stop_motion(int request_id);
 
