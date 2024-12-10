@@ -46,14 +46,6 @@ bool MotionServiceCallerActionClient::send_line_motion_goal_(LineMotion::Goal & 
   auto goal_status = goal_handle_future.wait_for(default_motion_server_wait_ms);
   if (goal_status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait motion goal handler response timeout");
-    // cancel the goal
-    auto goal_handle = goal_handle_future.get();
-    if (goal_handle) {
-      auto cancel_result_future = this->line_motion_client_->async_cancel_goal(goal_handle);
-      if (cancel_result_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
-        RCLCPP_WARN(this->get_logger(), "cancel goal failed.");
-      }
-    }
     return false;
   }
 
@@ -67,6 +59,13 @@ bool MotionServiceCallerActionClient::send_line_motion_goal_(LineMotion::Goal & 
   RCLCPP_INFO(this->get_logger(), "waiting for result");
   if (result_future.wait_for(default_motion_action_wait_s) != std::future_status::ready) {
     RCLCPP_WARN(this->get_logger(), "waiting line motion goal timeout.");
+    // cancel the goal
+    auto cancel_result_future = this->line_motion_client_->async_cancel_goal(goal_handle);
+    if (cancel_result_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+      RCLCPP_WARN(this->get_logger(), "cancel goal failed.");
+    } else {
+      RCLCPP_INFO(this->get_logger(), "goal canceled.");
+    }
     return false;
   }
 
@@ -101,14 +100,6 @@ bool MotionServiceCallerActionClient::send_rotation_motion_goal_(RotationMotion:
   auto goal_status = goal_handle_future.wait_for(default_motion_server_wait_ms);
   if (goal_status != std::future_status::ready) {
     RCLCPP_INFO(this->get_logger(), "wait motion goal handler response timeout");
-    // cancel the goal
-    auto goal_handle = goal_handle_future.get();
-    if (goal_handle) {
-      auto cancel_result_future = this->rotation_motion_client_->async_cancel_goal(goal_handle);
-      if (cancel_result_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
-        RCLCPP_WARN(this->get_logger(), "cancel goal failed.");
-      }
-    }
     return false;
   }
 
@@ -122,6 +113,13 @@ bool MotionServiceCallerActionClient::send_rotation_motion_goal_(RotationMotion:
   RCLCPP_INFO(this->get_logger(), "waiting for result");
   if (result_future.wait_for(default_motion_action_wait_s) != std::future_status::ready) {
     RCLCPP_WARN(this->get_logger(), "waiting rotaion motion goal timeout.");
+    // cancel the goal
+    auto cancel_result_future = this->rotation_motion_client_->async_cancel_goal(goal_handle);
+    if (cancel_result_future.wait_for(std::chrono::seconds(5)) != std::future_status::ready) {
+      RCLCPP_WARN(this->get_logger(), "cancel goal failed.");
+    } else {
+      RCLCPP_INFO(this->get_logger(), "goal canceled.");
+    }
     return false;
   }
 
