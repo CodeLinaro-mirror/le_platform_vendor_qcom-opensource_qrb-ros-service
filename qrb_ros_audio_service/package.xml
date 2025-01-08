@@ -14,6 +14,7 @@
   <depend>rclcpp_components</depend>
   <depend>qrb_ros_audio_service_msgs</depend>
   <depend>qrb_ros_audio_common_msgs</depend>
+  <depend>qrb_ros_voice_activation_msgs</depend>
   <depend>qrb_audio_manager</depend>
 
   <test_depend>ament_lint_auto</test_depend>

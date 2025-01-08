@@ -87,7 +87,7 @@ void StatusMonitorSubscriber::amr_status_subscriber_callback(
   RCLCPP_INFO(logger_, "amr_status_subscriber_callback");
   int status_id = msg->status_change_id;
   // TODO
-  if (status_id != 5) {
+  if (status_id != 4) {
     return;
   }
 
@@ -96,8 +96,10 @@ void StatusMonitorSubscriber::amr_status_subscriber_callback(
   if (state == ON_AE || state == ON_FOLLOW_PATH || state == FOLLOW_PATH_WAIT ||
       state == ON_P2PNAV || state == ON_ME || state == ME_DONE) {
     amr_status = true;
+    RCLCPP_INFO(logger_, "amr_status is true");
   } else {
     amr_status = false;
+    RCLCPP_INFO(logger_, "amr_status is false");
   }
 
   if (motion_service_proxy_ != nullptr) {

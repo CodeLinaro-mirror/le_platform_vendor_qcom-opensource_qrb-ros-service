@@ -27,7 +27,7 @@ ament_auto_add_executable(motion_service
   src/motion_controller.cpp
   src/motion_node/status_monitor.cpp
   src/motion_node/odom_subscriber.cpp
-  src/motion_node/tf_subscriber.cpp
+  # src/motion_node/tf_subscriber.cpp
   src/motion_node/path_publisher.cpp
   src/motion_node/motion_publisher.cpp
   # src/motion_node/simulation_sub_pub.cpp

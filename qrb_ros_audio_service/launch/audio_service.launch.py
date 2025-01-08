@@ -24,5 +24,10 @@ def generate_launch_description():
                 parameters=[{'use_async': False}],
                 extra_arguments=[{'use_intra_process_comms': True}],
             ),
+            ComposableNode(
+                package='qrb_ros_audio_service',
+                plugin='qrb_ros::audio_service::RosVoiceActivationClient',
+                extra_arguments=[{'use_intra_process_comms': True}],
+            ),
         ]
     )])

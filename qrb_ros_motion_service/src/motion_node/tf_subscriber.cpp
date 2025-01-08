@@ -43,7 +43,7 @@ void TFSubscriber::create_tf_subscriber()
     source_pose_.pose.orientation.w = q.w();
     source_pose_.header.frame_id = source_frame_;
 
-    std::chrono::milliseconds duration(200);
+    std::chrono::milliseconds duration(20);
     timer_ = node_handler_->create_wall_timer(
         duration, std::bind(&TFSubscriber::convert_tf_to_pose, this));
   }

@@ -1,7 +1,7 @@
 # Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
 # SPDX-License-Identifier: BSD-3-Clause-Clear
 
-# Action: Create; Response: success
+# Action: Create, Pipeline_id: mt_container: 0/1; Response: success
 # Action: Destroy, Pipeline_id: xx; Response: success
 # Action: Load, Pipeline_id: xx, NodeInfo: xx; Response: success/node_name/output_topic_name/pipeline_id
 
